@@ -310,6 +310,7 @@ export function defaultState() {
     orgMembers: [],
     incomes: [],
     expenses: [],
+    financialItems: [],
     suppliers: [],
     campaigns: [],
     contents: [],

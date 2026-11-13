@@ -9,6 +9,7 @@ import Field from '../components/Field.vue'
 import Modal from '../components/Modal.vue'
 import Page from '../components/Page.vue'
 import { toneFor } from '../components/tone.js'
+import FinancialSector from './FinancialSector.vue'
 
 const props = defineProps({
   params: { type: Object, default: () => ({}) },
@@ -353,7 +354,9 @@ function editSchedule(item) {
 </script>
 
 <template>
-  <Page v-if="!opened" title="Setores" subtitle="Escolha um setor para acompanhar o que falta.">
+  <FinancialSector v-if="params.setor === 'financeiro'" />
+
+  <Page v-else-if="!opened" title="Setores" subtitle="Escolha um setor para acompanhar o que falta.">
     <p class="stat-hint">Cada setor mostra o status, o responsável e as pendências. Abra um setor para ver o que precisa ser feito.</p>
     <h3 v-if="mineSet.size" class="ops-title">Meus setores</h3>
     <div class="grid cols-3">
@@ -363,6 +366,7 @@ function editSchedule(item) {
         <p>Responsável: {{ leadOf(name) }}</p>
         <p>Pendências: {{ sectorPulse(name).count || '—' }}</p>
         <button class="btn small" type="button" @click="selectSector(name)">Abrir setor</button>
+        <button v-if="name === 'Finanças'" class="btn ghost small" type="button" @click="go('gestao?aba=setores&setor=financeiro')">Setor Financeiro</button>
       </article>
     </div>
     <template v-if="mineSet.size">
@@ -374,6 +378,7 @@ function editSchedule(item) {
           <p>Responsável: {{ leadOf(name) }}</p>
           <p>Pendências: {{ sectorPulse(name).count || '—' }}</p>
           <button class="btn small" type="button" @click="selectSector(name)">Abrir setor</button>
+          <button v-if="name === 'Finanças'" class="btn ghost small" type="button" @click="go('gestao?aba=setores&setor=financeiro')">Setor Financeiro</button>
         </article>
       </div>
     </template>
