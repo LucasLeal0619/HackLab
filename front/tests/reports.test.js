@@ -179,7 +179,18 @@ describe('Central de Relatórios (página)', () => {
     const download = vi.fn()
     let page
     const wrapper = mount(defineComponent({ setup() { page = useReports({ render, download }); return () => h('div') } }))
+    signAll(page)
     return { page, render, download, eventContext, wrapper }
+  }
+
+  // Visualizar e gerar PDF exigem o termo aceito e o nome confirmado em cada relatório.
+  function sign(page, id, name = 'Pessoa Responsável') {
+    Object.assign(page.rows[id], { accepted: true, signatureDraft: name })
+    page.confirmSignature(id)
+  }
+
+  function signAll(page) {
+    Object.keys(page.rows).forEach((id) => sign(page, id))
   }
 
   const payloadFor = (path) => {
@@ -224,7 +235,9 @@ describe('Central de Relatórios (página)', () => {
     expect(page.preview.value).toBeNull()
     expect(revoked).toContain('blob:test/1')
     expect(Object.values(page.rows).every((row) => row.result === null && row.busy === '')).toBe(true)
-    // Novo download já é do evento 2.
+    // Trocar de evento zera o termo; com ele assinado de novo, o download já é do evento 2.
+    expect(page.rows.general.signature).toBe('')
+    sign(page, 'general')
     await page.exportPdf('general')
     expect(download).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'general-2.pdf' }))
   })
@@ -248,5 +261,34 @@ describe('Central de Relatórios (página)', () => {
     await page.retry('general')
     expect(page.rows.general.error).toBeNull()
     expect(page.rows.general.result).not.toBeNull()
+  })
+
+  it('sem o termo aceito e o nome confirmado não gera nada', async () => {
+    const { page, render, download } = await setup(payloadFor)
+    Object.assign(page.rows.general, { accepted: false })
+    expect(await page.view('general')).toBeNull()
+    expect(await page.exportPdf('general')).toBeNull()
+
+    // Nome digitado mas alterado depois da confirmação também não vale.
+    Object.assign(page.rows.general, { accepted: true, signatureDraft: 'Outro Nome' })
+    expect(await page.view('general')).toBeNull()
+
+    expect(render).not.toHaveBeenCalled()
+    expect(download).not.toHaveBeenCalled()
+  })
+
+  it('a preview leva quem confirmou e baixar exige a mesma assinatura', async () => {
+    const { page, download } = await setup(payloadFor)
+    await page.view('general')
+    expect(page.preview.value).toMatchObject({ signature: 'Pessoa Responsável' })
+    expect(page.preview.value.signedAt).not.toBe('')
+
+    page.rows.general.signatureDraft = 'Outra Pessoa'
+    page.save(page.preview.value)
+    expect(download).not.toHaveBeenCalled()
+
+    page.rows.general.signatureDraft = 'Pessoa Responsável'
+    page.save(page.preview.value)
+    expect(download).toHaveBeenCalledTimes(1)
   })
 })
