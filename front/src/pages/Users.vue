@@ -11,7 +11,7 @@ import Search from '../components/Search.vue'
 import { useUsers } from '@/js/pages/users'
 
 const {
-  list, roles, sectors, activeSectors, roleOptions, matrix, modal, selected, form, showPassword, needsSector, personSearch, people, searchPeople,
+  list, roles, sectors, activeSectors, roleOptions, matrix, modal, selected, form, showPassword, needsSector, sectorGap, personSearch, people, searchPeople,
   canManage, canRoles, openCreate, openDetail, openEdit, save, update, toggleStatus, label, tone, options, formatDateTime,
 } = useUsers()
 const { filters, page, items, meta, loading, error, loaded } = list
@@ -125,6 +125,8 @@ const { filters, page, items, meta, loading, error, loaded } = list
           <span>Não foi possível atualizar a lista de setores: {{ sectors.error.value.message }}</span>
           <button class="btn ghost small" type="button" :disabled="sectors.loading.value" @click="sectors.load()">Tentar novamente</button>
         </div>
+        <p v-if="sectorGap === 'no-event'" class="span-2 banner warn sector-gap">Nenhum evento cadastrado. Cadastre o evento em <a href="#/config">Evento</a> e depois os setores em <a href="#/setores">Setores</a>.</p>
+        <p v-else-if="sectorGap === 'no-sectors'" class="span-2 banner warn sector-gap">Nenhum setor ativo neste evento. Cadastre ou reative um setor em <a href="#/setores">Setores</a>.</p>
         <Field label="Status" :error="save.fieldErrors.value.status">
           <select v-model="form.status" class="input">
             <option v-for="[code, name] in options('activeStatus')" :key="code" :value="code">{{ name }}</option>
@@ -166,6 +168,8 @@ const { filters, page, items, meta, loading, error, loaded } = list
           <span>Não foi possível atualizar a lista de setores: {{ sectors.error.value.message }}</span>
           <button class="btn ghost small" type="button" :disabled="sectors.loading.value" @click="sectors.load()">Tentar novamente</button>
         </div>
+        <p v-if="sectorGap === 'no-event'" class="span-2 banner warn sector-gap">Nenhum evento cadastrado. Cadastre o evento em <a href="#/config">Evento</a> e depois os setores em <a href="#/setores">Setores</a>.</p>
+        <p v-else-if="sectorGap === 'no-sectors'" class="span-2 banner warn sector-gap">Nenhum setor ativo neste evento. Cadastre ou reative um setor em <a href="#/setores">Setores</a>.</p>
         <Field label="Status" :error="update.fieldErrors.value.status">
           <select v-model="form.status" class="input">
             <option v-for="[code, name] in options('activeStatus')" :key="code" :value="code">{{ name }}</option>
