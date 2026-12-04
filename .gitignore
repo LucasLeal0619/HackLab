@@ -2,3 +2,9 @@ node_modules
 dist
 _preview
 _pdf_text.txt
+
+# Prints e rascunhos de tela soltos na raiz (anotações pessoais, não fazem parte do projeto).
+# Imagens do sistema ficam em front/src/assets.
+/*.png
+/*.jpg
+/*.jpeg
