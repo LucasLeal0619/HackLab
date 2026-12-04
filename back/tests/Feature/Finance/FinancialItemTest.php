@@ -121,6 +121,24 @@ class FinancialItemTest extends DatabaseTestCase
         $this->assertDatabaseRefuses(fn () => DB::table('financial_items')->insert([...$base, 'item' => 'Caixa', 'unit_price' => '-1']));
     }
 
+    public function test_partial_update_keeps_other_fields_and_rejects_emptied_required_fields(): void
+    {
+        $admin = $this->admin();
+        $id = $this->actingAs($admin)
+            ->postJson("/api/v1/events/{$this->event->id}/financial-items", $this->itemData())
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->actingAs($admin)->patchJson("/api/v1/financial-items/{$id}", ['status' => 'Cotado'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'Cotado')
+            ->assertJsonPath('data.item', 'Copo');
+
+        $this->actingAs($admin)->patchJson("/api/v1/financial-items/{$id}", ['item' => '  '])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['item']);
+    }
+
     public function test_delete_removes_the_item_and_is_audited(): void
     {
         $admin = $this->admin();
