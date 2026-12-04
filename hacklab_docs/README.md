@@ -59,6 +59,7 @@ Leia nesta ordem:
 7. [Plano de implementação](./docs/plano-implementacao.md)
 8. [Instalação detalhada no Senac](./docs/instalacao-senac.md)
 9. [Instalação alternativa](./docs/instalacao-alternativa.md) (sem o MySQL do Senac)
+10. [Ativação controlada em produção](./docs/ativacao-producao.md) (evento, Even3, webhook e e-mail)
 
 ## Instalação
 
