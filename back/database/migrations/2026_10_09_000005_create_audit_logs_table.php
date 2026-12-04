@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Database\Dialect;
+use App\Support\Database\MysqlTrigger;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +37,16 @@ return new class extends Migration
             $table->index(['module', 'entity_type', 'entity_id']);
         });
 
+        if (Dialect::isMysql()) {
+            // audit_logs_no_update_delete: somente inserção.
+            foreach (['update' => 'UPDATE', 'delete' => 'DELETE'] as $event => $op) {
+                MysqlTrigger::create('audit_logs_no_update_delete'.MysqlTrigger::SUFFIX[$event], $event, 'audit_logs',
+                    MysqlTrigger::fail("audit_logs é somente inserção ({$op} recusado)"));
+            }
+
+            return;
+        }
+
         DB::unprepared(<<<'SQL'
             create or replace function audit_logs_immutable() returns trigger language plpgsql as $$
             begin
@@ -51,6 +63,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('audit_logs');
-        DB::unprepared('drop function if exists audit_logs_immutable()');
+        if (! Dialect::isMysql()) {
+            DB::unprepared('drop function if exists audit_logs_immutable()');
+        }
     }
 };

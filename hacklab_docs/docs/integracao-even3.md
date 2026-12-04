@@ -105,11 +105,14 @@ check_in_code, is_confirmed, registration_category, registration_date ("dd/mm/aa
 
 Detalhes em `banco-de-dados.md` §8–9.
 
+Ativação em produção, passo a passo (validação somente leitura com vínculo Desativado, webhook e monitoramento dos recibos): [`ativacao-producao.md`](ativacao-producao.md).
+
 ## 6. Sincronização (API → HackLab)
 
 ```text
 POST /api/v1/events/{event}/integrations/even3/sync   { "scope": "EVENT" | "TICKETS" | "ATTENDEES" | "ALL" }
 php artisan even3:sync                                 (pronto para o Scheduler; frequência ainda não definida)
+php artisan even3:test-connection                      (testa token e evento configurados, sem gravar nada)
 ```
 
 `ALL` = evento → entradas → participantes. Regras:

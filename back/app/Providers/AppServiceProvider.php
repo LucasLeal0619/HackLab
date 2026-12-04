@@ -5,12 +5,15 @@ namespace App\Providers;
 use App\Integrations\Even3\Even3Client;
 use App\Integrations\Even3\Even3Provider;
 use App\Integrations\EventPlatform\EventPlatformProvider;
+use App\Support\Database\CaseInsensitiveSearch;
 use App\Support\Database\DatabaseEnvironmentGuard;
 use App\Support\Database\DestructiveCommandGuard;
+use App\Support\Database\Dialect;
 use App\Support\Http\ProxyConfiguration;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -48,6 +51,13 @@ class AppServiceProvider extends ServiceProvider
             $this->app->make(DatabaseEnvironmentGuard::class)->check($event->connection);
         });
 
+        // MySQL local (HACKLAB-DEV-001): antes de qualquer migration, recusa MariaDB e MySQL anterior a 8.0.19.
+        Event::listen(function (MigrationsStarted $event): void {
+            if (Dialect::isMysql()) {
+                Dialect::ensureSupportedMysql();
+            }
+        });
+
         // Comandos que apagam o banco só em banco de testes ("_test"): protege o hacklab_dev e a produção.
         $this->app->make(DestructiveCommandGuard::class)->apply();
         Event::listen(function (CommandStarting $event): void {
@@ -60,6 +70,9 @@ class AppServiceProvider extends ServiceProvider
         // Atrás de Netlify → Render (HACKLAB-IP-001): só X-Forwarded-For/-Proto do proxy local; o IP do cliente é
         // resolvido pelo ResolveClientIp. Lido da config, que pode estar em cache.
         ProxyConfiguration::apply(config('app.trusted_proxies'), $this->app->environment(), config('app.url'));
+
+        // Busca sem diferenciar maiúsculas (ilike no PostgreSQL; collation explícita no MySQL local).
+        CaseInsensitiveSearch::register();
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());

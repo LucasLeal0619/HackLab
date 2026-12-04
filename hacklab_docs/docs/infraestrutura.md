@@ -2,17 +2,17 @@
 
 Decisão vigente desde 09/10/2026. Substitui as decisões anteriores (Supabase sem Docker local; MySQL + Oracle VM).
 
-**O banco de produção é PostgreSQL**, gerenciado no Supabase (schema `hacklab`). O HackLab não usa MySQL em nenhum ambiente: o MySQL aparece neste documento só como decisão antiga, substituída em 09/10/2026 (§8).
+**O banco de produção é PostgreSQL**, gerenciado no Supabase (schema `hacklab`), e o PostgreSQL é a referência de comportamento e de testes (CI). Desde 22/10/2026 (HACKLAB-DEV-001), a equipe desenvolve localmente com **MySQL 8**, sem Docker (§2.2). O "MySQL + Oracle VM" de 08/10 é outra decisão, já substituída (§8).
 
 ## 1. Princípio
 
-O sistema é sempre **Vue + Laravel + PostgreSQL**. Onde ele roda é escolha de hospedagem, não dependência do código.
+O sistema é **Vue + Laravel**. Em produção roda sobre PostgreSQL, e o mesmo código roda também sobre MySQL no desenvolvimento local. Onde ele roda é escolha de hospedagem, não dependência do código.
 
-| Papel | Desenvolvimento e testes | Produção (atual) |
-|---|---|---|
-| Frontend Vue | `npm run dev` local | Netlify (site estático) |
-| API Laravel | container Docker local | Render Web Service (Free, imagem Docker) |
-| PostgreSQL | container Docker local (`hacklab_dev`, `hacklab_test`) | Supabase (PostgreSQL gerenciado) |
+| Papel | Desenvolvimento local (branch `dev`) | CI (PRs) | Produção (branch `main`) |
+|---|---|---|---|
+| Frontend Vue | `npm run dev` | testes + build | Netlify (site estático) |
+| API Laravel | `php artisan serve` (sem Docker) | testes + Pint | Render Web Service (imagem Docker) |
+| Banco | MySQL 8 local (`hacklab_dev`, `hacklab_test`); opcional: PostgreSQL do Docker | PostgreSQL 17 temporário | Supabase (PostgreSQL gerenciado) |
 
 ```text
 DESENVOLVIMENTO                          PRODUÇÃO
@@ -30,6 +30,8 @@ Função do Docker: **ambiente reproduzível de desenvolvimento e testes**. Ele 
 
 ## 2. Desenvolvimento
 
+O desenvolvimento local padrão da equipe é **sem Docker, com MySQL** (§2.2; passo a passo em [`instalacao-senac.md`](instalacao-senac.md), resumo no README da raiz). O Docker Compose abaixo continua como alternativa com PostgreSQL 17, igual à produção (comandos em [`instalacao-alternativa.md`](instalacao-alternativa.md), opção C):
+
 ```text
 docker-compose.yml (raiz)
 ├── app       Laravel (servidor embutido do PHP) → http://localhost:8000
@@ -44,7 +46,7 @@ front/        Vue com Vite, fora do Docker → http://localhost:5174
 - Os dados ficam no volume `postgres-data`. `docker compose down -v` apaga tudo.
 - O Laravel local nunca conecta no Supabase. A conexão Supabase existe só no ambiente do Render.
 
-Passo a passo no [README da raiz](../../README.md).
+Passo a passo: [`instalacao-senac.md`](instalacao-senac.md) (computadores do Senac; resumo no [README da raiz](../../README.md)) e [`instalacao-alternativa.md`](instalacao-alternativa.md) (sem o MySQL do Senac).
 
 ### 2.0 Banco de desenvolvimento x banco de testes
 
@@ -69,6 +71,106 @@ Diagnóstico de 13/10/2026 (Docker Desktop no Windows, código montado por 9p):
 | Dashboard com ~11 contagens em sequência | ~3,4 s para montar o painel | `GET /events/{e}/dashboard` (1 requisição) |
 
 Com `opcache.revalidate_freq=30`, uma alteração em PHP pode levar até 30 s para aparecer no navegador. Ainda esperado em dev: a cada `PHP_OPCACHE_REVALIDATE_FREQ` segundos uma requisição paga a revalidação (~2–5 s). Para eliminar isso seria preciso tirar o `vendor/` da montagem do Windows (volume do Docker), o que muda o fluxo do `composer`; não foi feito. Nada disso vale para produção (Render usa a própria imagem, sem montagem).
+
+### 2.2 Desenvolvimento local sem Docker, com MySQL (HACKLAB-DEV-001)
+
+**Decisão (22/10/2026):** a equipe do Senac desenvolve na branch `dev` com Laravel, Vue e **MySQL instalado na máquina**, sem Docker e sem acesso ao Supabase. A produção não muda: Render, Netlify e PostgreSQL no Supabase.
+
+**Regras:**
+- **PostgreSQL é a referência.** A suíte oficial roda em PostgreSQL 17 no CI, em todo PR para `dev` e `main`, e é ela que libera a integração.
+- **O mesmo código roda nos dois bancos.** Recursos do PostgreSQL ganham um equivalente no MySQL e nunca são removidos para facilitar:
+  - triggers (18 ativos);
+  - índices únicos parciais;
+  - CHECKs com regex;
+  - travas de concorrência;
+  - referências `OCO-`/`PEN-`.
+- **O caminho PostgreSQL das migrations não muda.** Um teste compara o schema gerado com uma referência capturada antes das mudanças.
+- **Requisitos:**
+  - MySQL **8.0.19+**, recomendado o **8.4 LTS**;
+  - **MariaDB (XAMPP) não serve**: não tem os índices funcionais nem o mesmo `SIGNAL` do MySQL;
+  - conexão em `READ COMMITTED`, sessão em UTC (`time_zone = '+00:00'`, como o app) e collation `utf8mb4_0900_as_cs` (diferencia maiúsculas e acentos, como o PostgreSQL);
+  - permissão para criar triggers.
+- **Busca textual:** sempre por `whereILike`/`orWhereILike` (`App\Support\Database\CaseInsensitiveSearch`). No PostgreSQL vira `::text ilike`, o SQL de sempre. No MySQL vira `collate utf8mb4_0900_as_ci like`. Nos dois bancos, a busca não diferencia maiúsculas e diferencia acentos.
+
+**Estado:**
+
+| Etapa | Situação |
+|---|---|
+| 1. Documentação (esta seção, `CLAUDE.md`) | na `dev` (#4) |
+| 2. Código portável (`ilike`, `regexp_replace`, erro de duplicidade) | na `dev` (#3), sem mudança no SQL do PostgreSQL |
+| 3. Referência do schema PostgreSQL + teste de equivalência | na `dev` (#5) |
+| 4. Migrations: estrutura MySQL (índices, CHECKs, collation, versão, `READ COMMITTED`) + referências `OCO-`/`PEN-` | na `dev` (#6) |
+| 5. Triggers no MySQL (18 + 1 de tabela removida), com testes nos dois bancos | na `dev` (#7); `MysqlParity::PENDING` vazia |
+| 6. Travas de concorrência + concorrência real no MySQL + job MySQL no CI | **concluída** na `dev` (#8, 23/10/2026) |
+| 7. Guia do `README.md` validado do zero, sem Docker | **concluída tecnicamente** na `dev` (#10, 26/10/2026), validada em ambiente equivalente; validação presencial numa máquina do Senac **pendente** |
+
+**Como o caminho MySQL das migrations funciona (etapa 4):**
+- **Estrutura:** cada recurso do PostgreSQL ganha `if (Dialect::isMysql()) { equivalente } else { SQL original }`. O teste da referência (`tests/Fixtures/pgsql-schema.json`) prova que o PostgreSQL não mudou.
+- **Versão:** antes de qualquer migration no MySQL, o servidor é conferido (`Dialect::ensureSupportedMysql`). MariaDB e MySQL anterior a 8.0.19 são recusados com mensagem clara. O `hacklab:db-check` mostra versão, collation, isolamento e pendências.
+- **Conexão (`config/database.php`):** collation `utf8mb4_0900_as_cs` (diferencia maiúsculas e acentos, como o PostgreSQL), isolamento `READ COMMITTED`, sessão em UTC (`'timezone' => '+00:00'`: sem isto o MySQL usa o fuso do Windows, UTC−3 no Brasil, e desloca os filtros por data/hora com offset) e engine InnoDB.
+- **Equivalências:**
+  - índices únicos parciais viram índices funcionais `((if(condição, coluna, null)))`, ou um UNIQUE comum quando a condição era só `is not null`, porque NULL não conflita;
+  - `lower(nome)` vira índice funcional `((lower(nome)))`;
+  - CHECK com `~` vira `regexp_like(..., 'c')`;
+  - nomes acima de 64 caracteres usam o mesmo nome cortado que o PostgreSQL gera (63);
+  - padrão JSON `'{}'` vira `(json_object())`;
+  - a coluna `trigger` no CHECK leva crase.
+- **Referências `OCO-0001`/`PEN-0001`:** sem sequence no MySQL. A tabela `reference_counters` e um trigger BEFORE INSERT por tabela geram o mesmo formato, com `SELECT … FOR UPDATE` no contador: criações simultâneas nunca repetem número.
+- **Triggers de regra (etapa 5):** os 19 triggers do PostgreSQL têm equivalente MySQL (`App\Support\Database\MysqlTrigger`).
+  - **Divisão por evento:** um trigger por evento. O "insert or update or delete" do PostgreSQL vira `<nome>_ins`/`_upd`/`_del`; o de um evento só mantém o nome. São 36 triggers MySQL para os 18 ativos, mais os 2 de referência.
+  - **Mesmas regras e mensagens:** `raise exception` vira `SIGNAL SQLSTATE '45000'` com a mesma mensagem; `is distinct from` vira `not (a <=> b)`; o `for share` na sessão de votação foi mantido.
+  - **Mesma ordem:** a ordem alfabética do PostgreSQL entre triggers do mesmo momento é fixada com `FOLLOWS`/`PRECEDES`.
+  - **Prova:** o teste de paridade (`MysqlSchemaTest`) lê cada trigger da referência do PostgreSQL e exige o equivalente na mesma tabela, no mesmo momento e para os mesmos eventos. `MysqlParity::PENDING` está vazia; uma proteção nova no PostgreSQL só pode entrar nela de passagem.
+- **Testes:** `phpunit.mysql.xml` roda a mesma suíte contra um MySQL real (`DB_HOST`/`DB_PORT`/`DB_USERNAME`/`DB_PASSWORD` do ambiente, banco `hacklab_test`). No CI, o job **Backend (Laravel + MySQL 8)** roda essa suíte num MySQL 8.0 em todo PR.
+- **Travas de transação (etapa 6):** `App\Support\Database\TransactionLock::acquire(classe, chave)`.
+  - **PostgreSQL:** `pg_advisory_xact_lock`, o mesmo SQL de antes.
+  - **MySQL:** linha da chave em `transaction_locks` com `insert … on duplicate key update`, que pega trava exclusiva de linha e é solta no commit ou no rollback.
+  - **Por que não `GET_LOCK`:** vale a sessão inteira, e não só a transação.
+  - **Por que não `insert ignore` + `select … for update`:** dá deadlock com 3 ou mais transações disputando uma chave nova (trava compartilhada promovida a exclusiva), problema pego no teste de concorrência real.
+  - **Onde é usada:** inscrições por integração, materialização por evento, webhook órfão por entrega e jurado automático por pessoa.
+- **Concorrência real no MySQL:** `RealConcurrencyTestCase` usa processos PHP separados nos dois bancos.
+  - **Barreira de largada:** `GET_LOCK` do teste; os workers esperam em "User lock", visível na `processlist` do próprio usuário.
+  - **Limpeza:** `TRUNCATE` com as chaves estrangeiras desligadas só durante a limpeza, e contadores de referência zerados.
+
+**Diferenças conhecidas entre MySQL e PostgreSQL:**
+
+| Ponto | PostgreSQL | MySQL local | Efeito |
+|---|---|---|---|
+| Schema | `hacklab` dentro do banco | o próprio banco | nenhum para o código |
+| Referência após rollback | a sequence pula o número | o contador volta junto | só a numeração; o formato é igual |
+| Tabela extra | sequences | `reference_counters` | só no MySQL |
+| `timestampTz` | `timestamptz` | `timestamp` (UTC, até 2038) | só no desenvolvimento |
+| Erro de regra (trigger) | SQLSTATE 23514/P0001 | 45000 | as mensagens são as mesmas; nenhum código depende do SQLSTATE |
+| `UPDATE OF coluna` nos triggers | dispara com a coluna no SET | dispara quando o valor muda | igual com o Eloquent, que só envia o que mudou |
+| Nome dos triggers | um por tabela, vários eventos | `<nome>_ins`/`_upd`/`_del` | o teste de paridade mapeia |
+| Travas de transação | `pg_advisory_xact_lock` | linha em `transaction_locks` (trava exclusiva de linha) | a mesma exclusão mútua; no MySQL a chave fica gravada (uma linha por integração, evento, pessoa ou entrega) |
+| Barreira dos testes de concorrência | advisory lock compartilhado | `GET_LOCK` (exclusivo; cada worker solta na hora) | os workers partem praticamente juntos |
+
+**Ambiente do Senac (confirmado em 22/10/2026):** as máquinas usam **MySQL Server 8.0**, que é o banco-alvo do desenvolvimento local. Na máquina de referência, a versão completa é a **8.0.46** (serviço `MySQL80`, porta 3306).
+- Muitas máquinas também têm o **XAMPP**, que traz um **MariaDB 10.4** próprio. Ele **não é usado** e deve ficar parado: usa a mesma porta 3306 e não é compatível. Do XAMPP, só o PHP pode servir.
+- A versão é conferida antes de qualquer SQL específico do MySQL:
+  - versão completa `>= 8.0.19` e sem "MariaDB";
+  - as migrations MySQL recusam rodar fora disso, com uma mensagem clara (etapa 4);
+  - o `hacklab:db-check` mostra a versão.
+
+### 2.3 Branches, integração e CI
+
+```text
+feature/* ou fix/*  ──git push──▶  GitHub  ──(Claude Code integra)──▶  dev  ──(publicação autorizada)──▶  main
+```
+
+- **`main`:** produção. O Render (Root Directory `back`) e o Netlify (Base directory `front`) publicam só a `main`. Mudanças fora desses diretórios, como `.github/`, não disparam build nem deploy.
+- **`dev`:** integração da equipe. Não publica nada.
+- **`feature/*` e `fix/*`:** criadas pelos integrantes a partir da `dev` e enviadas com `git push`. Os integrantes não abrem PR: a revisão e a integração técnica (conflitos, compatibilidade MySQL/PostgreSQL, testes) são do Claude Code, que abre um PR de integração para a `dev` (os três checks do CI rodam nele) e só mescla com os checks verdes e as aprovações aplicáveis (`CLAUDE.md` §5.6.1). A `main` exige autorização explícita do responsável.
+- **Ambiente local de referência (computadores do Senac):** Windows, PHP 8.2+, Composer 2, Node 22 e o MySQL Server 8.0.19+ já instalado, com o MySQL Workbench conectado pela conta de cada integrante; comandos no Prompt de Comando (CMD), sem Docker (guia no `README.md`). Os bancos são criados pelo Workbench; o teste de triggers do guia diz se a conta precisa de algo da TI (bancos/`GRANT`, ou `log_bin_trust_function_creators` só quando o teste falha com o erro 1419). Nenhuma configuração global do MySQL é alterada sem necessidade.
+- **Alternativas (computador pessoal ou sem MySQL):** scripts `back/scripts/windows/criar-bancos-mysql.ps1` + `.sql` (bancos, usuário, `log_bin_trust_function_creators`; pede a senha sem mostrá-la e a redefine se o usuário já existe) e `back/scripts/windows/verificar-ambiente.ps1` (pré-requisitos e portas).
+- **Permissões (alternativas):** instalar o MySQL como serviço exige administrador do Windows; o script dos bancos exige o administrador do MySQL (root), não do Windows, e o `log_bin_trust_function_creators` é global (combinar com a TI num servidor compartilhado). Sem administrador do Windows: MySQL em ZIP na pasta do usuário (validado sem elevação). Migrations, testes e servidores rodam com usuário comum.
+- **CI (`.github/workflows/ci.yml`):** roda em todo PR para `dev` e `main`, em dois jobs separados:
+  - **Backend (Laravel + PostgreSQL 17):** migrations do zero, `hacklab:db-check`, Pint e testes;
+  - **Frontend (Vue + Vite):** testes e build.
+  - Não usa segredos nem serviços de produção, e não faz deploy.
+- **Proteção recomendada da `main`:** PR obrigatório, os dois checks obrigatórios e nada de push direto nem force-push.
+- **Previews:** os Deploy Previews e Branch deploys do Netlify estão desligados desde 22/10/2026, porque o `netlify.toml` aponta para a API de produção.
 
 ## 3. Produção
 
@@ -189,7 +291,7 @@ Segredos (🔒) só no painel do Render, nunca no Git. URLs reais são definidas
 | `DB_SSLMODE` | `require` (ou `verify-full` + `DB_SSLROOTCERT`) |
 | `DB_SEARCH_PATH` | `hacklab` |
 | `QUEUE_CONNECTION` | `sync` (não há worker; ver §3.2.6) |
-| `MAIL_*` (`MAIL_PASSWORD` 🔒) | §3.2.7 |
+| `MAIL_*` (`MAIL_USERNAME` 🔒, `MAIL_PASSWORD` 🔒), incluindo `MAIL_REQUIRE_TLS` e `MAIL_TIMEOUT` | §3.2.7 |
 | `EVEN3_ENABLED`, `EVEN3_BASE_URL`, `EVEN3_WEBHOOK_HEADER` | configuração da Even3 |
 | `EVEN3_API_TOKEN` 🔒, `EVEN3_WEBHOOK_SECRET` 🔒 | segredos da Even3 |
 | `HACKLAB_MIGRATE_ON_START` | Free: `true` só no primeiro deploy ou com migration nova, depois `false`. Pago: `false` (usa o Pre-Deploy) |
@@ -245,24 +347,41 @@ Nenhum fluxo atual usa fila: não existe `ShouldQueue` nem `dispatch`. Os e-mail
 
 ### 3.2.7 E-mail (primeiro acesso e recuperação de senha)
 
-O backend envia e-mails por Laravel Mail/Notifications, sem SDK de provedor:
+O backend envia e-mails por Laravel Mail/Notifications, sem SDK de provedor. Só dois e-mails existem: primeiro acesso (`AccountActivationNotification`) e redefinição de senha (`ResetPasswordNotification`). O envio é síncrono, dentro da requisição (sem fila).
 
 - desenvolvimento: `MAIL_MAILER=log` (o e-mail, com o link, vai para `storage/logs`; só em desenvolvimento);
-- produção (Fase 12): SMTP configurado só nas variáveis do Render, nunca no Git:
+- produção: hoje `MAIL_MAILER=array` (nada é entregue). **Nunca `log` nem o mailer `failover` (smtp→log) em produção**: os links com token iriam para o stderr do Render. Se `MAIL_MAILER` faltar, o padrão do `config/mail.php` é `log`: a variável é obrigatória no Render.
+
+**Provedor candidato: SendPulse (aguarda confirmação do responsável).** Verificado em 26/10/2026 a partir de fora do Render: `smtp-pulse.com` aceita STARTTLS na porta **2525** (TLS 1.3, certificado `CN=smtp-pulse.com` válido), além de 587 (STARTTLS) e 465 (TLS direto). O Render Free bloqueia 25/465/587; a 2525 não consta na lista de bloqueio, mas **só um envio a partir do Render confirma**. Plano gratuito da SendPulse: 12.000 e-mails/mês e até 50/hora, ativado depois de autenticar o domínio (SPF + DKIM) e cadastrar um remetente nesse domínio; sem domínio autenticado, a conta de teste envia no máximo 50 e-mails, 10/hora, de um remetente da própria SendPulse.
+
+Variáveis no Render (valores reais só no painel, nunca no Git):
 
 ```text
 MAIL_MAILER=smtp
-MAIL_HOST=
-MAIL_PORT=
-MAIL_USERNAME=
-MAIL_PASSWORD=
-MAIL_SCHEME=
-MAIL_FROM_ADDRESS=
+MAIL_HOST=smtp-pulse.com
+MAIL_PORT=2525
+MAIL_SCHEME=smtp              (STARTTLS; "smtps" só na 465)
+MAIL_REQUIRE_TLS=true         (recusa enviar se o STARTTLS não for oferecido)
+MAIL_TIMEOUT=10               (segundos; o envio é síncrono)
+MAIL_USERNAME=🔒              (login SMTP da SendPulse: SMTP → Settings)
+MAIL_PASSWORD=🔒              (senha SMTP, diferente da senha do painel)
+MAIL_FROM_ADDRESS=            (remetente num domínio autenticado com SPF/DKIM)
 MAIL_FROM_NAME=HackLab
-FRONTEND_URL=https://…        (base dos links de ativação e redefinição)
+FRONTEND_URL=https://…        (base dos links de ativação e redefinição; sem ela os links apontam para localhost)
 ```
 
-- a escolha do provedor SMTP fica para a Fase 12. No Render Free, as portas 25/465/587 estão bloqueadas: o provedor precisa oferecer porta alternativa (ex.: 2525) enquanto o serviço estiver no Free;
+Comportamento garantido pelo código:
+- falha do servidor de envio (fora do ar, senha errada, timeout) não muda a resposta pública: o pedido continua respondendo 202 genérico e a falha vai para o log de erros (`report`), sem o token;
+- o layout do e-mail sai em português (`lang/pt_BR.json`, só nos e-mails; o idioma da aplicação não muda);
+- teste de envio sem token: `php artisan hacklab:mail-test seu@email` mostra a configuração (sem a senha) e envia uma mensagem simples.
+
+Passo a passo da SendPulse (conta, domínio, credenciais e teste a partir do Render): [`ativacao-producao.md`](ativacao-producao.md) §5.
+
+Como testar, nesta ordem e só com endereços próprios:
+1. **Fora do Render (credenciais do provedor):** num `back/.env` local, temporário, com as variáveis acima, rodar `php artisan hacklab:mail-test seu@email`; conferir recebimento, remetente e se não caiu no spam. Apagar a senha do `.env` local depois.
+2. **No Render (porta 2525 a partir do Free):** com as variáveis no painel e um deploy, pedir "Esqueci minha senha" na tela de login para a conta do próprio Administrador. Recebido o e-mail, concluir a redefinição. Se não chegar, ver o log do Render (falha de conexão = porta bloqueada; falha de autenticação = credencial).
+3. **Primeiro acesso:** com uma inscrição de teste própria (Público ou Jurado), pedir o primeiro acesso e concluir.
+
 - `php artisan hacklab:prune-auth-tokens` limpa tokens vencidos; em produção, junto do Cron Job (§3.2.5).
 
 ### 3.2.8 IP real do cliente e host (HACKLAB-IP-001)
@@ -473,5 +592,6 @@ O código não usa nada proprietário do Render nem do Supabase. Para trocar de 
 | 08/10/2026 | MySQL 8.4 + Docker, produção numa VM Oracle Cloud (Always Free) | substituída. Oracle fica como alternativa futura de host para uma stack Docker de produção |
 | 09/10/2026 | PostgreSQL em todos os ambientes; Docker para dev/testes; Render + Supabase em produção | **vigente** |
 | 20/10/2026 | Frontend de produção no Netlify (o Render Static Site fica como alternativa); Render Free só para validação, plano do evento decidido após a Fase 13 | **vigente** |
+| 22/10/2026 | HACKLAB-DEV-001 / HACKLAB-GIT-001: branches `main` (produção) e `dev` (equipe); desenvolvimento local com MySQL 8 sem Docker; PostgreSQL continua na produção e como suíte oficial no CI (GitHub Actions) | **vigente** (em implementação) |
 | 20/10/2026 | HACKLAB-IP-001: proxy assinado do Netlify (`netlify.toml`), IP do cliente resolvido pelo `ResolveClientIp` (x-nf assinado → `CF-Connecting-IP` → nenhum), `TRUSTED_PROXIES` exato, `X-Forwarded-Host` nunca confiável. Validado em produção em 21/10/2026 | **vigente** |
 | 20/10/2026 | Alvo `prod` com FrankenPHP (modo clássico), caches no start, release por Pre-Deploy ou `HACKLAB_MIGRATE_ON_START`, Cron Job opcional para o sync, sem worker de fila | **vigente** |

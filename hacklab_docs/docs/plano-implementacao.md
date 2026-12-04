@@ -4,6 +4,28 @@
 
 Construir o backend sem bloquear o frontend e sem tentar implementar tudo de uma vez.
 
+## Situação das fases
+
+| Fase | Conteúdo | Situação |
+|---|---|---|
+| 0 | Fundação: Docker, PostgreSQL, Laravel, Sanctum | concluída |
+| 1 | Pessoas, usuários, perfis e autenticação | concluída |
+| 2 | Eventos, dias, setores e reuniões | concluída |
+| 3 | Participantes, turmas e equipes | concluída |
+| 4 | Empresas, representantes e desafios | concluída |
+| 5 | Pendências, ocorrências e operação intersetorial | concluída |
+| 6 | Jurados, critérios e avaliações | concluída |
+| 7 | Votação, resultados e publicação oficial | concluída |
+| 8 | Auditoria completa | concluída |
+| 9 | Integração Even3 | concluída |
+| 10 | Frontend integrado ao backend real | concluída |
+| 11 | Relatórios reais e PDF | concluída |
+| 11.1 | Primeiro acesso, recuperação de senha e autocadastro seguro de Votantes | concluído |
+| 11.2 | Centro Even3 e Presença (simplificado antes do deploy) | em revisão |
+| 12 | Implantação (Render + Supabase + Netlify) | em andamento: produção no ar desde 20/10/2026 no Render Free; HACKLAB-IP-001 concluído; pendentes: e-mail real, Even3 em produção, plano do Render para o evento |
+| 13 | Teste de carga | pendente |
+| HACKLAB-DEV-001 | Desenvolvimento local com MySQL, sem Docker | concluído na `dev`; validação presencial no Senac pendente |
+
 ## Fase 0 — Fundação
 
 - [x] inicializar Laravel em `back/`;
@@ -525,12 +547,34 @@ Fora do escopo: atividades/programação da Even3.
   - o primeiro acesso (única forma de Jurado e Votante criarem conta) e o "esqueci a senha" não entregam nada;
   - as telas e a API continuam dizendo "enviaremos…", porque a resposta é genérica de propósito.
 
-  Provedor compatível com o Render Free (portas 25/465/587 bloqueadas): porta alternativa, como 2525, ou provedor por HTTPS;
+  Provedor compatível com o Render Free (portas 25/465/587 bloqueadas): porta alternativa, como 2525, ou provedor por HTTPS.
+
+  Preparação técnica (26/10/2026, PR `feature/smtp-producao`): falha do SMTP mantém a resposta genérica 202 (antes virava 500 e revelava o e-mail), timeout e STARTTLS obrigatório configuráveis (`MAIL_TIMEOUT`, `MAIL_REQUIRE_TLS`), layout do e-mail em português e `php artisan hacklab:mail-test`. Candidato: SendPulse na 2525 com STARTTLS (verificado fora do Render), **aguardando confirmação do provedor, domínio autenticado (SPF/DKIM) e teste a partir do Render** (`infraestrutura.md` §3.2.7);
 - [ ] envio real dos e-mails de primeiro acesso e de recuperação de senha, validado em produção (depende do item anterior);
 - [ ] liberação dos fluxos de Jurados (primeiro acesso, avaliações) e Votantes (primeiro acesso, elegibilidade, votação) em produção (depende do e-mail);
 - [ ] Even3 real em produção: `EVEN3_*` no Render, sincronização e webhook público. A integração operacional ainda não foi validada; Cron Job só se houver orçamento;
 - [ ] plano do Render para o evento: pago básico no mínimo, decidido após a Fase 13;
 - [ ] `pg_dump` periódico para armazenamento fora do Supabase + teste de restauração.
+
+## HACKLAB-DEV-001 — Desenvolvimento local com MySQL, sem Docker
+
+Decisão e regras em `infraestrutura.md` §2.2 e §2.3. A produção (PostgreSQL) não muda.
+
+- [x] branches `main` (produção) e `dev` (equipe); fluxo `feature/* → dev → main` (HACKLAB-GIT-001);
+- [x] CI em PostgreSQL 17 (GitHub Actions) em PRs para `dev` e `main` (PR #1, na `dev`);
+- [ ] CI na `main` (PR #2, só `ci.yml`, aguardando autorização) + proteção da `main` (PR e checks obrigatórios);
+- [x] etapa 1 — documentação (`CLAUDE.md`, `infraestrutura.md`, `README.md`) (#4);
+- [x] etapa 2 — código portável sem mudar o PostgreSQL (#3);
+- [x] banco-alvo confirmado (22/10/2026): MySQL Server 8.0 nas máquinas do Senac. O MariaDB do XAMPP não é usado;
+- [ ] verificação automática da versão completa (`>= 8.0.19`, sem MariaDB) antes do SQL específico do MySQL (etapa 4) e no `hacklab:db-check`;
+- [x] Netlify: Production branch `main`, Branch deploys e Deploy Previews desligados (22/10/2026);
+- [x] etapa 3 — referência do schema PostgreSQL capturada **antes** das mudanças + teste de equivalência (#5);
+- [x] etapa 4 — migrations: estrutura MySQL (índices parciais → funcionais, CHECKs, collation, `READ COMMITTED`, versão, referências `OCO-`/`PEN-`), testada em MySQL 8.0.46 real (#6);
+- [x] etapa 5 — 18 triggers (+1 de tabela removida) no MySQL, com paridade provada pela referência e testes de integridade nos dois bancos (#7);
+- [x] etapa 6 — travas de concorrência portáveis, concorrência real no MySQL e job MySQL no CI (#8, concluída em 23/10/2026: 0 falhas no MySQL e no PostgreSQL, três jobs do CI aprovados);
+- [x] etapa 7 — guia do `README.md` (pré-requisitos, clonar a `dev`, MySQL, permissões da TI, migrations, Laravel, Vue, testes, envio de branch, solução de problemas), scripts Windows (`criar-bancos-mysql.ps1`/`.sql`, `verificar-ambiente.ps1`) e fluxo de integração pelo Claude Code com PR para a `dev` (`CLAUDE.md` §5.6.1) (#10, conclusão técnica em 26/10/2026). Validada do zero, sem Docker e sem Supabase, em ambiente equivalente (Windows 11 sem privilégio de administrador, MySQL Server 8.0.46 de fábrica e em ZIP): 36 migrations, 49 tabelas no PostgreSQL e 51 no MySQL (+ `reference_counters` e `transaction_locks`), 38 triggers MySQL, suíte MySQL com 0 falhas, front 130/130 e build, três checks do CI aprovados. Correções achadas na validação: sessão MySQL em UTC e endereços fixos no phpunit;
+- [x] guia ajustado à infraestrutura real do Senac (26/10/2026): MySQL Server local e MySQL Workbench já existentes, conta própria de cada integrante, comandos no CMD; script PowerShell e MySQL em ZIP viram alternativas. Validado em ambiente equivalente: blocos SQL do Workbench com contas de permissões diferentes (erros 1044, 1419 e 1142 e o SQL da TI reproduzidos), instalação completa pelo CMD com conta pessoal e senha com `#`, espaço e `$`;
+- [ ] validação presencial do guia numa máquina do Senac (Workbench, conta e permissões reais) — **pendente**.
 
 ## Fase 13 — Teste de carga do dia 3
 

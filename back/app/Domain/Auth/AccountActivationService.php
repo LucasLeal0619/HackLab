@@ -10,10 +10,11 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\AccountActivationNotification;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Primeiro acesso (Complemento 11.1): a própria pessoa comprova a posse do e-mail e define a senha.
@@ -64,7 +65,12 @@ class AccountActivationService
             ]);
         });
 
-        Notification::route('mail', $email)->notify(new AccountActivationNotification($token, self::EXPIRES_MINUTES));
+        try {
+            Notification::route('mail', $email)->notify(new AccountActivationNotification($token, self::EXPIRES_MINUTES));
+        } catch (TransportExceptionInterface $e) {
+            // SMTP fora do ar: fica no log da equipe e a resposta continua a mesma (um 500 revelaria o e-mail elegível).
+            report($e);
+        }
     }
 
     /**
@@ -120,13 +126,10 @@ class AccountActivationService
 
                 return $user->load('person', 'role');
             });
-        } catch (QueryException $e) {
+        } catch (UniqueConstraintViolationException) {
             // Última linha de defesa: users.person_id/users.email únicos (corrida improvável depois dos locks).
-            if ($e->getCode() === '23505') {
-                throw $this->invalid();
-            }
-
-            throw $e;
+            // A exceção do Laravel cobre PostgreSQL (23505) e MySQL (1062).
+            throw $this->invalid();
         }
 
         return $user ?? throw $this->invalid();
