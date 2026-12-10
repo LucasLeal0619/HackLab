@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { label } from '@/js/labels'
 import { go } from '@/js/router'
+import { buildUrl } from '@/js/api/client'
 import { auth, hasPermission, logout } from '@/js/stores/auth'
 import { flash } from '@/js/stores/ui'
 
@@ -10,9 +11,16 @@ export function useProfileMenu() {
   const root = ref(null)
   const leaving = ref(false)
   const user = computed(() => auth.user)
+  const photoUrl = computed(() => user.value?.profile_photo_url ? buildUrl(user.value.profile_photo_url) : '')
+  const failedPhotoUrl = ref('')
+  const photoFailed = computed(() => Boolean(photoUrl.value && failedPhotoUrl.value === photoUrl.value))
   const name = computed(() => user.value?.person?.full_name || user.value?.email || 'Usuário')
   const role = computed(() => user.value?.role?.name || label('role', user.value?.role?.code, ''))
   const sector = computed(() => user.value?.sector?.name || '')
+
+  function markPhotoFailed() {
+    failedPhotoUrl.value = photoUrl.value
+  }
 
   async function signOut() {
     if (leaving.value) return
@@ -49,5 +57,5 @@ export function useProfileMenu() {
     document.removeEventListener('keydown', onKey)
   })
 
-  return { open, root, user, name, role, sector, leaving, signOut, run, go, hasPermission }
+  return { open, root, user, name, role, sector, leaving, photoUrl, photoFailed, markPhotoFailed, signOut, run, go, hasPermission }
 }

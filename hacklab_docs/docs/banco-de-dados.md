@@ -136,6 +136,7 @@ id
 full_name
 email nullable/index
 phone nullable
+gender nullable                 (FEMININO | MASCULINO | NAO_BINARIO | OUTRO | PREFIRO_NAO_INFORMAR)
 document nullable
 status
 created_at
@@ -147,6 +148,8 @@ Observações:
 - pode haver pessoa sem e-mail;
 - duplicidade deve ser tratada de forma controlada.
 
+`person_profile_photos` guarda uma foto por pessoa (`person_id` como PK/FK), conteúdo base64 e MIME validado. O upload fica limitado a 2 MB; o binário não é carregado nas consultas normais de pessoas.
+
 ### users
 
 ```text
@@ -156,6 +159,7 @@ role_id FK
 sector_id FK nullable        (entra na Fase 2, junto com a tabela sectors)
 email unique                 (sempre minúsculo; check no banco)
 password                     (hash padrão do Laravel)
+password_changed_at nullable
 status                       (ACTIVE | INACTIVE; check no banco)
 email_verified_at nullable
 last_login_at nullable
@@ -169,6 +173,8 @@ Implementado na Fase 1 sem `sector_id`: a coluna e a FK chegam na migration da F
 Usuário não é apagado: é inativado (`status = INACTIVE`), o que encerra as sessões abertas e bloqueia o acesso na próxima requisição. O sistema recusa inativar ou rebaixar o último Administrador ativo.
 
 `email_verified_at`: preenchido quando a conta nasce pelo primeiro acesso (o link enviado ao e-mail provou a posse da caixa postal). Contas criadas pelo Administrador podem ficar sem ele.
+
+Ao alterar o e-mail pelo perfil, `users.email` e `people.email` são atualizados juntos e `email_verified_at` volta a `null`. `password_changed_at` registra alterações de senha ocorridas após sua introdução; dados anteriores podem permanecer nulos.
 
 ### account_activation_tokens (Complemento 11.1)
 

@@ -56,6 +56,21 @@ describe('client HTTP', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
+  it('envia arquivos como multipart sem definir manualmente Content-Type', async () => {
+    document.cookie = 'XSRF-TOKEN=t; path=/'
+    const fetch = fakeFetch(response(200, { data: { ok: true } }))
+    configureClient({ fetch })
+    const form = new FormData()
+    form.append('photo', new File(['imagem'], 'perfil.png', { type: 'image/png' }))
+
+    await api.post('/api/v1/auth/me/photo', form)
+
+    const [, init] = fetch.mock.calls[0]
+    expect(init.body).toBe(form)
+    expect(init.headers['Content-Type']).toBeUndefined()
+    expect(init.headers['X-XSRF-TOKEN']).toBe('t')
+  })
+
   it('419 renova o CSRF e repete uma única vez', async () => {
     document.cookie = 'XSRF-TOKEN=velho; path=/'
     const fetch = fakeFetch(

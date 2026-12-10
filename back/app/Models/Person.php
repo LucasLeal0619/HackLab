@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\People\Enums\Gender;
 use App\Domain\People\Enums\PersonStatus;
 use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -23,6 +24,7 @@ class Person extends Model
         'full_name',
         'email',
         'phone',
+        'gender',
         'document',
         'status',
     ];
@@ -31,12 +33,18 @@ class Person extends Model
     {
         return [
             'status' => PersonStatus::class,
+            'gender' => Gender::class,
         ];
     }
 
     public function user(): HasOne
     {
         return $this->hasOne(User::class);
+    }
+
+    public function profilePhoto(): HasOne
+    {
+        return $this->hasOne(PersonProfilePhoto::class);
     }
 
     protected function email(): Attribute
