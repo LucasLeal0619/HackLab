@@ -1,0 +1,6 @@
+/* Reuniões: lista, formulário e detalhe */
+.meeting-title small { display: block; }
+.meeting-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.meeting-detail .kv dd { overflow-wrap: anywhere; }
+.meeting-description { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.meeting-status-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

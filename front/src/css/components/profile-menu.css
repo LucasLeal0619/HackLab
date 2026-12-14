@@ -1,0 +1,13 @@
+/* Perfis de acesso: menu "Meu perfil" e experiências focadas (Jurado, Votante). */
+.profile-menu { width: min(380px, calc(100vw - 32px)); max-height: min(82vh, 640px); }
+.profile-back { display: none; }
+.profile-who { display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 10px; margin: 0 0 10px; }
+.profile-who b, .profile-who > span:last-child { grid-column: 2; }
+.profile-who .profile-menu-avatar { grid-column: 1; grid-row: 1 / span 2; width: 40px; height: 40px; }
+.profile-who span { color: var(--muted); font-size: 13px; }
+.profile-current { display: grid; gap: 2px; margin: 0 0 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--info-bg); }
+.profile-current span { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.profile-current b { color: var(--blue); }
+.profile-current small { color: var(--muted); }
+.profile-menu .chips { margin-bottom: 10px; }
+.profile-menu .menu-list { border-top: 1px solid var(--line); padding-top: 6px; }
