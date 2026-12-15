@@ -54,7 +54,11 @@ class PasswordRecoveryService
             ['email' => $email, 'token' => $token, 'password' => $password],
             function (User $user, string $password) {
                 DB::transaction(function () use ($user, $password) {
-                    $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                    $user->forceFill([
+                        'password' => $password,
+                        'password_changed_at' => now(),
+                        'remember_token' => Str::random(60),
+                    ])->save();
                     // Sessões abertas da conta deixam de valer.
                     DB::table('sessions')->where('user_id', $user->id)->delete();
 

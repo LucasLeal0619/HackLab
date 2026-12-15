@@ -56,7 +56,7 @@ async function send(method, path, { query, body, timeout = DEFAULT_TIMEOUT, sign
   // Leituras só com cabeçalhos "simples" (Accept): o navegador não manda preflight OPTIONS antes de cada GET.
   // A API já responde JSON em /api/* (bootstrap/app.php). Escritas sempre têm preflight (JSON + XSRF).
   const headers = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body !== undefined && !(body instanceof FormData)) headers['Content-Type'] = 'application/json'
   if (MUTATING.has(method)) {
     headers['X-Requested-With'] = 'XMLHttpRequest'
     const token = readCookie('XSRF-TOKEN')
@@ -77,7 +77,7 @@ async function send(method, path, { query, body, timeout = DEFAULT_TIMEOUT, sign
     response = await settings.fetch(buildUrl(path, query), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
       credentials: 'include',
       signal: controller.signal,
     })

@@ -493,6 +493,10 @@ Pessoa pode não possuir conta.
 
 Conta deve ser criada somente quando houver necessidade de acesso ao HackLab.
 
+O usuário autenticado pode consultar e atualizar somente os dados pessoais da própria `Person` e o e-mail da própria conta. Gênero é opcional (Feminino, Masculino, Não binário, Outro ou Prefiro não informar). O e-mail é normalizado, precisa ser único entre contas e, ao mudar, atualiza `Person.email` e deixa a conta sem e-mail verificado (`email_verified_at = null`). Nome, e-mail, telefone e gênero seguem a auditoria de Pessoas/Usuários.
+
+Foto de perfil é opcional, individual por pessoa, aceita JPG/PNG/WebP até 2 MB e pode ser substituída ou removida pelo próprio usuário. O conteúdo validado é persistido no banco (não no disco efêmero do container). Senha nunca é devolvida pela API nem incluída na auditoria; a troca autenticada exige a senha atual e a política definida para senhas.
+
 ### 19.1 Primeiro acesso (Complemento 11.1)
 
 Contas administrativas (Administrador, Gestor, Editor, Consultor) são criadas pelo Administrador. **Votantes elegíveis e Jurados internos ativam o próprio acesso por e-mail.** Ninguém escolhe o próprio perfil e não existe cadastro público.
@@ -522,6 +526,7 @@ Contas administrativas (Administrador, Gestor, Editor, Consultor) são criadas p
 - Para quem já tem conta (`ACTIVE`). Resposta pública sempre genérica.
 - Link de uso único, válido por 60 minutos. A nova senha segue a mesma política (mínimo 8, letras e números).
 - Ao redefinir, todas as sessões abertas da conta são encerradas; o usuário entra de novo com a nova senha.
+- Na troca autenticada, as demais sessões da conta são encerradas e a sessão atual continua ativa. `password_changed_at` é exibido no perfil quando disponível.
 
 ## 20. Relatórios
 

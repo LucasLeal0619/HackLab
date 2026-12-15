@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class PersonService
 {
-    private const AUDITED_FIELDS = ['full_name', 'email', 'phone', 'document', 'status'];
+    private const AUDITED_FIELDS = ['full_name', 'email', 'phone', 'gender', 'document', 'status'];
 
     public function __construct(private readonly AuditLogger $audit) {}
 
@@ -69,6 +69,7 @@ class PersonService
     {
         $data = $person->only(self::AUDITED_FIELDS);
         $data['status'] = $person->status?->value;
+        $data['gender'] = $person->gender?->value;
 
         return $data;
     }

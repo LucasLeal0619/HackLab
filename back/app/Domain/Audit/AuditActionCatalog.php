@@ -42,6 +42,8 @@ final class AuditActionCatalog
         AuditAction::LOGOUT => ['auth', 'Logout realizado'],
         AuditAction::USER_SELF_ACTIVATED => ['auth', 'Primeiro acesso concluído'],
         AuditAction::PASSWORD_RESET_COMPLETED => ['auth', 'Senha redefinida por e-mail'],
+        AuditAction::PASSWORD_CHANGED => ['auth', 'Senha alterada pelo usuário'],
+        AuditAction::USER_PROFILE_PHOTO_UPDATED => ['auth', 'Foto do perfil atualizada'],
 
         AuditAction::USER_CREATED => ['users', 'Usuário criado'],
         AuditAction::USER_UPDATED => ['users', 'Usuário alterado'],

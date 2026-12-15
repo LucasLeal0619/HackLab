@@ -74,4 +74,21 @@ describe('App', () => {
     expect(window.location.hash).toBe('#/usuarios')
     expect(wrapper.find('.user-btn').text()).toContain('Administrador HackLab')
   })
+
+  it('configurações pessoais abrem mesmo quando os eventos não carregam', async () => {
+    const fetch = fakeFetch((url) => {
+      if (url.includes('/auth/me')) return response(200, { data: ADMIN })
+      if (url.includes('/api/v1/events?')) return response(500, { message: 'Falha ao carregar eventos.' })
+      return response(200, { data: [] })
+    })
+    const { wrapper, bootstrap } = await mountApp(fetch, '#/meu-perfil')
+    await bootstrap()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await flushPromises()
+
+    await vi.waitFor(() => expect(wrapper.find('.profile-card').exists()).toBe(true))
+    expect(wrapper.text()).toContain('Informações pessoais')
+    expect(wrapper.text()).not.toContain('Não foi possível carregar os eventos')
+  })
 })

@@ -7,6 +7,8 @@ const Companies = lazy(() => import('@/pages/Companies.vue'))
 const Attendance = lazy(() => import('@/pages/Attendance.vue'))
 
 export const PAGES = {
+  'meu-perfil': { component: lazy(() => import('@/pages/Profile.vue')) },
+  senha: { component: lazy(() => import('@/pages/ChangePassword.vue')) },
   dashboard: { component: lazy(() => import('@/pages/Dashboard.vue')) },
   config: { component: lazy(() => import('@/pages/EventConfig.vue')) },
   usuarios: { component: lazy(() => import('@/pages/Users.vue')) },

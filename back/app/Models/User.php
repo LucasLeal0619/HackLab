@@ -27,6 +27,7 @@ class User extends Authenticatable
         'sector_id',
         'email',
         'password',
+        'password_changed_at',
         'status',
         'email_verified_at',
         'last_login_at',
@@ -42,6 +43,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'password_changed_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
             'sector_id' => 'integer',
