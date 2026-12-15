@@ -554,7 +554,7 @@ Fora do escopo: atividades/programação da Even3.
 - [ ] liberação dos fluxos de Jurados (primeiro acesso, avaliações) e Votantes (primeiro acesso, elegibilidade, votação) em produção (depende do e-mail);
 - [ ] Even3 real em produção: `EVEN3_*` no Render, sincronização e webhook público. A integração operacional ainda não foi validada; Cron Job só se houver orçamento;
 - [ ] plano do Render para o evento: pago básico no mínimo, decidido após a Fase 13;
-- [ ] `pg_dump` periódico para armazenamento fora do Supabase + teste de restauração.
+- [ ] `pg_dump` periódico para armazenamento fora do Supabase. Primeiro backup e teste de restauração feitos em 15/12/2026.
 
 ## HACKLAB-DEV-001 — Desenvolvimento local com MySQL, sem Docker
 

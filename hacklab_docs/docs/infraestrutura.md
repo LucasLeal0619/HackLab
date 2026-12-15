@@ -606,6 +606,8 @@ Espere alguns segundos entre o primeiro e o segundo comando, para o banco inicia
 
 Todo merge na `main` é publicado sozinho pelo Netlify e pelo Render, inclusive as mudanças no banco. A `dev` e as branches pessoais não publicam nada.
 
+**Situação em 15/12/2026: deploys automáticos ativos e recuperação do incidente `eb35019` encerrada.** Antes de religar, o backup do Supabase foi restaurado num PostgreSQL 17 local (38 migrations e 49 pessoas, sem erros), e o commit `bcf9b10` foi publicado à mão no Render e validado.
+
 **Configuração dos painéis:**
 
 | Serviço | Valor |
@@ -654,3 +656,4 @@ Não usar `git revert` no merge do PR #23 (`81c9ab3`): ele traria o protótipo d
 | 20/10/2026 | Alvo `prod` com FrankenPHP (modo clássico), caches no start, release por Pre-Deploy ou `HACKLAB_MIGRATE_ON_START`, Cron Job opcional para o sync, sem worker de fila | **vigente** |
 | 15/12/2026 | Fluxo sem aprovação manual: PR com CI verde para `dev` e `main`, merge pelo próprio autor, publicação automática da `main` | **vigente** |
 | 15/12/2026 | `HACKLAB_MIGRATE_ON_START=true` permanente: migrations aplicadas em todo deploy, sempre incrementais e compatíveis com a versão anterior | **vigente** |
+| 15/12/2026 | Deploy automático da `main` ativo no Render (`On Commit`) e no Netlify (Auto publishing), depois de backup restaurado e publicação controlada | **vigente** |
