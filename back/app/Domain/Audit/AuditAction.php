@@ -31,6 +31,10 @@ final class AuditAction
     /** Senha redefinida pelo link enviado ao e-mail (Complemento 11.1). Sem senha nem token. */
     public const PASSWORD_RESET_COMPLETED = 'PASSWORD_RESET_COMPLETED';
 
+    public const PASSWORD_CHANGED = 'PASSWORD_CHANGED';
+
+    public const USER_PROFILE_PHOTO_UPDATED = 'USER_PROFILE_PHOTO_UPDATED';
+
     public const USER_CREATED = 'USER_CREATED';
 
     public const USER_UPDATED = 'USER_UPDATED';

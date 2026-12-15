@@ -1,6 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { ADMIN, clearCookies, fakeFetch, response } from './helpers'
+
+const mounted = []
 
 async function mountApp(fetch, hash = '#/usuarios') {
   vi.resetModules()
@@ -13,6 +15,7 @@ async function mountApp(fetch, hash = '#/usuarios') {
   const { bootstrap } = await import('@/js/stores/auth')
   const App = (await import('@/App.vue')).default
   const wrapper = mount(App, { attachTo: document.body })
+  mounted.push(wrapper)
   return { wrapper, bootstrap }
 }
 
@@ -21,6 +24,13 @@ describe('App', () => {
     clearCookies()
     localStorage.clear()
     document.body.innerHTML = ''
+  })
+
+  // Páginas são carregadas sob demanda. Sem esperar por elas, a do teste anterior recria o roteador com a rota
+  // antiga no meio do teste seguinte.
+  afterEach(async () => {
+    await vi.dynamicImportSettled()
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   })
 
   it('mostra carregamento enquanto /auth/me não responde (sem flash de tela autenticada)', async () => {
@@ -73,5 +83,22 @@ describe('App', () => {
     expect(wrapper.find('.shell').exists()).toBe(true)
     expect(window.location.hash).toBe('#/usuarios')
     expect(wrapper.find('.user-btn').text()).toContain('Administrador HackLab')
+  })
+
+  it('configurações pessoais abrem mesmo quando os eventos não carregam', async () => {
+    const fetch = fakeFetch((url) => {
+      if (url.includes('/auth/me')) return response(200, { data: ADMIN })
+      if (url.includes('/api/v1/events?')) return response(500, { message: 'Falha ao carregar eventos.' })
+      return response(200, { data: [] })
+    })
+    const { wrapper, bootstrap } = await mountApp(fetch, '#/meu-perfil')
+    await bootstrap()
+    await flushPromises()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await flushPromises()
+
+    await vi.waitFor(() => expect(wrapper.find('.profile-card').exists()).toBe(true), { timeout: 4000 })
+    expect(wrapper.text()).toContain('Informações pessoais')
+    expect(wrapper.text()).not.toContain('Não foi possível carregar os eventos')
   })
 })

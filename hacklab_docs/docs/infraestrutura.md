@@ -156,12 +156,12 @@ Com `opcache.revalidate_freq=30`, uma alteração em PHP pode levar até 30 s pa
 ### 2.3 Branches, integração e CI
 
 ```text
-feature/* ou fix/*  ──git push──▶  GitHub  ──(Claude Code integra)──▶  dev  ──(publicação autorizada)──▶  main
+sua branch  ──PR + CI verde──▶  dev  ──PR + CI verde──▶  main  ──▶  Netlify e Render
 ```
 
 - **`main`:** produção. O Render (Root Directory `back`) e o Netlify (Base directory `front`) publicam só a `main`. Mudanças fora desses diretórios, como `.github/`, não disparam build nem deploy.
 - **`dev`:** integração da equipe. Não publica nada.
-- **`feature/*` e `fix/*`:** criadas pelos integrantes a partir da `dev` e enviadas com `git push`. Os integrantes não abrem PR: a revisão e a integração técnica (conflitos, compatibilidade MySQL/PostgreSQL, testes) são do Claude Code, que abre um PR de integração para a `dev` (os três checks do CI rodam nele) e só mescla com os checks verdes e as aprovações aplicáveis (`CLAUDE.md` §5.6.1). A `main` exige autorização explícita do responsável.
+- **`feature/*`, `fix/*` e branches pessoais:** criadas a partir da `dev`. O próprio autor abre o PR para a `dev` e faz o merge com o CI verde, sem aprovação de terceiros. A `main` recebe PR da `dev` nas mesmas condições (`CLAUDE.md` §5.6.1).
 - **Ambiente local de referência (computadores do Senac):** Windows, PHP 8.2+, Composer 2, Node 22 e o MySQL Server 8.0.19+ já instalado, com o MySQL Workbench conectado pela conta de cada integrante; comandos no Prompt de Comando (CMD), sem Docker (guia no `README.md`). Os bancos são criados pelo Workbench; o teste de triggers do guia diz se a conta precisa de algo da TI (bancos/`GRANT`, ou `log_bin_trust_function_creators` só quando o teste falha com o erro 1419). Nenhuma configuração global do MySQL é alterada sem necessidade.
 - **Alternativas (computador pessoal ou sem MySQL):** scripts `back/scripts/windows/criar-bancos-mysql.ps1` + `.sql` (bancos, usuário, `log_bin_trust_function_creators`; pede a senha sem mostrá-la e a redefine se o usuário já existe) e `back/scripts/windows/verificar-ambiente.ps1` (pré-requisitos e portas).
 - **Permissões (alternativas):** instalar o MySQL como serviço exige administrador do Windows; o script dos bancos exige o administrador do MySQL (root), não do Windows, e o `log_bin_trust_function_creators` é global (combinar com a TI num servidor compartilhado). Sem administrador do Windows: MySQL em ZIP na pasta do usuário (validado sem elevação). Migrations, testes e servidores rodam com usuário comum.
@@ -169,7 +169,7 @@ feature/* ou fix/*  ──git push──▶  GitHub  ──(Claude Code integra)
   - **Backend (Laravel + PostgreSQL 17):** migrations do zero, `hacklab:db-check`, Pint e testes;
   - **Frontend (Vue + Vite):** testes e build.
   - Não usa segredos nem serviços de produção, e não faz deploy.
-- **Proteção recomendada da `main`:** PR obrigatório, os dois checks obrigatórios e nada de push direto nem force-push.
+- **Proteção da `main` e da `dev` (rulesets do GitHub, ativos desde 15/12/2026):** PR obrigatório, zero aprovações, os três checks do CI obrigatórios, sem force push e sem exclusão da branch. Vale também para administradores. Auto-merge habilitado.
 - **Previews:** os Deploy Previews e Branch deploys do Netlify estão desligados desde 22/10/2026, porque o `netlify.toml` aponta para a API de produção.
 
 ## 3. Produção
@@ -217,7 +217,7 @@ Fatos conferidos em 20/10/2026 ([Deploys](https://render.com/docs/deploys), [Cro
 
 **Uso do Render Free (decisão de 20/10/2026):**
 - o Free serve para colocar o HackLab no ar e validar o deploy (smoke), **não** para o dia do Hackathon. No evento, o mínimo é o plano pago básico; o plano final é decidido depois da Fase 13 (carga);
-- `HACKLAB_MIGRATE_ON_START=true` **só** no primeiro deploy, ou quando houver migration nova. Depois de confirmar as migrations e os perfis, voltar para `false` e redeployar, para os cold starts não rodarem release à toa. No plano pago, o release vai para o Pre-Deploy Command;
+- `HACKLAB_MIGRATE_ON_START=true` permanente (decisão de 15/12/2026): cada start do container aplica as migrations pendentes antes de atender, e a equipe publica mudanças de banco sem acesso ao painel. Sem nada pendente, só confere e segue, o que deixa o cold start um pouco mais lento. No plano pago, o release pode ir para o Pre-Deploy Command;
 - o Free bloqueia a saída nas portas **25, 465 e 587**. Não presumir SMTP nessas portas: usar um provedor com porta alternativa (ex.: 2525) ou, depois, um provedor de e-mail por HTTPS (§3.2.7);
 - o Cron Job não é necessário para o primeiro deploy (§3.2.5).
 
@@ -294,7 +294,7 @@ Segredos (🔒) só no painel do Render, nunca no Git. URLs reais são definidas
 | `MAIL_*` (`MAIL_USERNAME` 🔒, `MAIL_PASSWORD` 🔒), incluindo `MAIL_REQUIRE_TLS` e `MAIL_TIMEOUT` | §3.2.7 |
 | `EVEN3_ENABLED`, `EVEN3_BASE_URL`, `EVEN3_WEBHOOK_HEADER` | configuração da Even3 |
 | `EVEN3_API_TOKEN` 🔒, `EVEN3_WEBHOOK_SECRET` 🔒 | segredos da Even3 |
-| `HACKLAB_MIGRATE_ON_START` | Free: `true` só no primeiro deploy ou com migration nova, depois `false`. Pago: `false` (usa o Pre-Deploy) |
+| `HACKLAB_MIGRATE_ON_START` | `true`, permanente (§3.2.4). Só volta a `false` se o release passar para o Pre-Deploy Command do plano pago |
 | `FRANKENPHP_NUM_THREADS` | opcional (padrão 4) |
 
 Proteções que valem em produção:
@@ -311,7 +311,7 @@ php artisan db:seed --class=RolePermissionSeeder --force   # perfis e permissõe
 ```
 
 - **Plano pago:** Pre-Deploy Command `/app/docker/prod/release.sh`. Se falhar, o deploy não acontece e a versão anterior continua no ar.
-- **Free:** `HACKLAB_MIGRATE_ON_START=true` roda o mesmo script no start do container, antes de aceitar requests. Usar só no primeiro deploy (36 migrations + perfis) ou quando houver migration nova; depois de confirmar, voltar para `false` e redeployar.
+- **Free (atual):** `HACKLAB_MIGRATE_ON_START=true` roda o mesmo script em todo start do container, antes de aceitar requests. Se uma migration falhar num deploy, o container não sobe e a versão anterior continua no ar. Se o Supabase estiver fora do ar quando o serviço acordar, a API só sobe depois que ele voltar.
 - Nunca no `docker build`. Nunca `migrate:fresh`/`db:wipe`.
 - O schema `hacklab` precisa existir antes (SQL em §3.1).
 - **Primeiro Administrador:** `php artisan hacklab:create-admin` é interativo e precisa de um terminal. O Free não tem shell, então a forma de rodar fica para a Fase 12. Uma opção: a imagem `prod` local com as variáveis de produção num arquivo fora do Git (`docker run -it --rm --env-file … hacklab-back-prod php artisan hacklab:create-admin`).
@@ -580,9 +580,68 @@ O código não usa nada proprietário do Render nem do Supabase. Para trocar de 
 
 ## 7. Backup
 
-- O Supabase faz backups conforme o plano do projeto (verificar retenção no plano usado).
-- Além disso, `pg_dump` periódico do schema `hacklab` para um armazenamento **fora** do Supabase. O backup não pode depender da mesma conta.
-- Teste de restauração no `hacklab_dev` local antes do evento.
+- O Supabase faz backups conforme o plano do projeto. Conferir no painel se há algum: não presumir.
+- Além disso, `pg_dump` do schema `hacklab` para um lugar **fora** do Supabase: toda semana, antes do evento e antes de qualquer migration que apague dados. Com migrations automáticas, é o backup que permite desfazer um erro no banco.
+- O arquivo tem dados pessoais: fica fora do repositório e só com quem administra o sistema.
+
+**Fazer o backup** (PowerShell, com o Docker Desktop aberto). `SEU_HOST` e `SEU_USUARIO` são os do Session pooler, em **Connect** no Supabase. A senha é pedida na hora e não aparece na tela:
+
+```powershell
+mkdir "$HOME\hacklab-backup" -Force
+docker run --rm -it -e PGSSLMODE=require -v "$HOME\hacklab-backup:/backup" postgres:17 pg_dump -h SEU_HOST -p 5432 -U SEU_USUARIO -d postgres -n hacklab -Fc -f /backup/hacklab.dump
+```
+
+**Provar que ele restaura**, num banco temporário da sua máquina:
+
+```powershell
+docker run -d --name hacklab-restore -e POSTGRES_PASSWORD=teste -v "$HOME\hacklab-backup:/backup" postgres:17
+docker exec hacklab-restore pg_restore -U postgres -d postgres --no-owner --no-privileges /backup/hacklab.dump
+docker exec hacklab-restore psql -U postgres -c "select count(*) as migrations from hacklab.migrations" -c "select count(*) as pessoas from hacklab.people"
+docker rm -f hacklab-restore
+```
+
+Espere alguns segundos entre o primeiro e o segundo comando, para o banco iniciar. Os números devem bater com os da produção. Renomeie o arquivo com a data para o próximo backup não sobrescrevê-lo.
+
+## 7.1 Publicação e recuperação
+
+Todo merge na `main` é publicado sozinho pelo Netlify e pelo Render, inclusive as mudanças no banco. A `dev` e as branches pessoais não publicam nada.
+
+**Situação em 15/12/2026: deploys automáticos ativos e recuperação do incidente `eb35019` encerrada.** Antes de religar, o backup do Supabase foi restaurado num PostgreSQL 17 local (38 migrations e 49 pessoas, sem erros), e o commit `bcf9b10` foi publicado à mão no Render e validado.
+
+**Configuração dos painéis:**
+
+| Serviço | Valor |
+|---|---|
+| Render | Branch `main`, Root Directory `back`, Auto-Deploy `On Commit`, `HACKLAB_MIGRATE_ON_START=true`. Não usar "After CI Checks Pass": o CI roda só em PR, e o merge na `main` não seria publicado |
+| Netlify | Production branch `main`, Base directory `front`, Branch deploys e Deploy Previews desligados, Auto publishing ligado |
+
+**Publicar:** fazer o merge do PR de `dev` para `main` com o CI verde. Depois do deploy, conferir login real, recarregar a página e as telas alteradas. O `/api/v1/health` só prova que a API e o banco respondem. O Netlify costuma terminar antes do Render: por alguns minutos, o front novo pode falar com a API antiga.
+
+### Regras para migrations
+
+O deploy aplica as migrations novas em produção sem outra revisão. Durante a troca, a versão anterior do código ainda usa o banco já alterado, e é para ela que se volta num rollback. Por isso:
+
+1. **Só acrescentar:** tabela nova, coluna que aceita nulo ou com valor padrão, índice.
+2. **Apagar ou renomear em duas publicações:** primeiro o código deixa de usar a estrutura antiga; numa publicação posterior, com backup feito na hora, outra migration a remove.
+3. **Nunca editar nem renomear uma migration que já está na `main`.** Corrigir com uma migration nova.
+4. **Regra nova em dado existente** (coluna obrigatória, valor único, CHECK): conferir antes se os dados de produção a cumprem. O CI usa banco vazio e não percebe.
+5. **Uma mudança por migration.** Se a segunda falhar, a primeira já foi aplicada.
+6. Rodar nos dois bancos (PostgreSQL e MySQL), como o CI exige.
+
+Não criar tabelas nem colunas pelo painel do Supabase.
+
+### Recuperar
+
+| Falha | O que fazer |
+|---|---|
+| Frontend | Netlify: abrir o último deploy bom, **Publish deploy** e depois **Lock to stop auto publishing**, senão o próximo merge sobrescreve. Os deploys antigos são apagados após 30 dias no plano gratuito |
+| Build do Render | A versão anterior continua no ar. Corrigir por PR |
+| API com erro após o deploy | Render: **Rollback** para o deploy anterior. Pelo painel, isso também desliga o Auto-Deploy; religar depois da correção |
+| Migration falhou no deploy | A versão anterior continua no ar. Ler o erro nos Logs do Render e corrigir por PR. Se a migration não chegou a ser aplicada, ela pode ser corrigida no próprio arquivo: é a única exceção à regra 3 |
+| Migration aplicada com erro | Não usar `migrate:rollback`. Corrigir com uma migration nova |
+| Dados perdidos | Parar de publicar e recuperar do backup (§7) só o que se perdeu, sem restaurar por cima do banco inteiro |
+
+Não usar `git revert` no merge do PR #23 (`81c9ab3`): ele traria o protótipo de volta.
 
 ## 8. Histórico de decisões
 
@@ -595,3 +654,6 @@ O código não usa nada proprietário do Render nem do Supabase. Para trocar de 
 | 22/10/2026 | HACKLAB-DEV-001 / HACKLAB-GIT-001: branches `main` (produção) e `dev` (equipe); desenvolvimento local com MySQL 8 sem Docker; PostgreSQL continua na produção e como suíte oficial no CI (GitHub Actions) | **vigente** (em implementação) |
 | 20/10/2026 | HACKLAB-IP-001: proxy assinado do Netlify (`netlify.toml`), IP do cliente resolvido pelo `ResolveClientIp` (x-nf assinado → `CF-Connecting-IP` → nenhum), `TRUSTED_PROXIES` exato, `X-Forwarded-Host` nunca confiável. Validado em produção em 21/10/2026 | **vigente** |
 | 20/10/2026 | Alvo `prod` com FrankenPHP (modo clássico), caches no start, release por Pre-Deploy ou `HACKLAB_MIGRATE_ON_START`, Cron Job opcional para o sync, sem worker de fila | **vigente** |
+| 15/12/2026 | Fluxo sem aprovação manual: PR com CI verde para `dev` e `main`, merge pelo próprio autor, publicação automática da `main` | **vigente** |
+| 15/12/2026 | `HACKLAB_MIGRATE_ON_START=true` permanente: migrations aplicadas em todo deploy, sempre incrementais e compatíveis com a versão anterior | **vigente** |
+| 15/12/2026 | Deploy automático da `main` ativo no Render (`On Commit`) e no Netlify (Auto publishing), depois de backup restaurado e publicação controlada | **vigente** |

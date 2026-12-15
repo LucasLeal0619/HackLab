@@ -13,6 +13,7 @@ import ForgotPassword from './pages/ForgotPassword.vue'
 import ResetPassword from './pages/ResetPassword.vue'
 import { useApp } from '@/js/components/app'
 import { FRAMES, PAGES } from '@/js/pages'
+import { ACCOUNT_ROUTES } from '@/js/config/access'
 
 const { path, params, phase, layout, focus, needsEvent, ui, eventContext, retryBoot } = useApp()
 const entry = computed(() => PAGES[path.value] || null)
@@ -29,8 +30,9 @@ const PUBLIC_PAGES = { 'primeiro-acesso': FirstAccess, 'ativar-conta': ActivateA
   <BootScreen v-else-if="phase === 'no-access'" denied />
   <Login v-else-if="phase === 'login'" />
   <template v-else-if="entry">
-    <FocusShell v-if="layout === 'focus'" :title="focus.title">
-      <EventGate>
+    <FocusShell v-if="layout === 'focus'" :title="ACCOUNT_ROUTES.has(path) ? (path === 'senha' ? 'Senha' : 'Meu perfil') : focus.title">
+      <component v-if="ACCOUNT_ROUTES.has(path)" :is="entry.component" :key="pageKey" :params="params" v-bind="entry.props" />
+      <EventGate v-else>
         <component :is="entry.component" :key="pageKey" :params="params" v-bind="entry.props" />
       </EventGate>
     </FocusShell>

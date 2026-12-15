@@ -35,6 +35,7 @@
         "password_reset_tokens",
         "people",
         "permissions",
+        "person_profile_photos",
         "personal_access_tokens",
         "public_votes",
         "result_publications",
@@ -4703,6 +4704,20 @@
         },
         {
             "table_name": "people",
+            "column_name": "gender",
+            "data_type": "character varying",
+            "udt_name": "varchar",
+            "is_nullable": "YES",
+            "column_default": null,
+            "character_maximum_length": 32,
+            "numeric_precision": null,
+            "numeric_scale": null,
+            "datetime_precision": null,
+            "is_generated": "NEVER",
+            "generation_expression": null
+        },
+        {
+            "table_name": "people",
             "column_name": "id",
             "data_type": "bigint",
             "udt_name": "int8",
@@ -4829,6 +4844,76 @@
         },
         {
             "table_name": "permissions",
+            "column_name": "updated_at",
+            "data_type": "timestamp without time zone",
+            "udt_name": "timestamp",
+            "is_nullable": "YES",
+            "column_default": null,
+            "character_maximum_length": null,
+            "numeric_precision": null,
+            "numeric_scale": null,
+            "datetime_precision": 0,
+            "is_generated": "NEVER",
+            "generation_expression": null
+        },
+        {
+            "table_name": "person_profile_photos",
+            "column_name": "contents",
+            "data_type": "text",
+            "udt_name": "text",
+            "is_nullable": "NO",
+            "column_default": null,
+            "character_maximum_length": null,
+            "numeric_precision": null,
+            "numeric_scale": null,
+            "datetime_precision": null,
+            "is_generated": "NEVER",
+            "generation_expression": null
+        },
+        {
+            "table_name": "person_profile_photos",
+            "column_name": "created_at",
+            "data_type": "timestamp without time zone",
+            "udt_name": "timestamp",
+            "is_nullable": "YES",
+            "column_default": null,
+            "character_maximum_length": null,
+            "numeric_precision": null,
+            "numeric_scale": null,
+            "datetime_precision": 0,
+            "is_generated": "NEVER",
+            "generation_expression": null
+        },
+        {
+            "table_name": "person_profile_photos",
+            "column_name": "mime_type",
+            "data_type": "character varying",
+            "udt_name": "varchar",
+            "is_nullable": "NO",
+            "column_default": null,
+            "character_maximum_length": 32,
+            "numeric_precision": null,
+            "numeric_scale": null,
+            "datetime_precision": null,
+            "is_generated": "NEVER",
+            "generation_expression": null
+        },
+        {
+            "table_name": "person_profile_photos",
+            "column_name": "person_id",
+            "data_type": "bigint",
+            "udt_name": "int8",
+            "is_nullable": "NO",
+            "column_default": null,
+            "character_maximum_length": null,
+            "numeric_precision": 64,
+            "numeric_scale": 0,
+            "datetime_precision": null,
+            "is_generated": "NEVER",
+            "generation_expression": null
+        },
+        {
+            "table_name": "person_profile_photos",
             "column_name": "updated_at",
             "data_type": "timestamp without time zone",
             "udt_name": "timestamp",
@@ -6243,6 +6328,20 @@
         },
         {
             "table_name": "users",
+            "column_name": "password_changed_at",
+            "data_type": "timestamp with time zone",
+            "udt_name": "timestamptz",
+            "is_nullable": "YES",
+            "column_default": null,
+            "character_maximum_length": null,
+            "numeric_precision": null,
+            "numeric_scale": null,
+            "datetime_precision": 0,
+            "is_generated": "NEVER",
+            "generation_expression": null
+        },
+        {
+            "table_name": "users",
             "column_name": "person_id",
             "data_type": "bigint",
             "udt_name": "int8",
@@ -7264,6 +7363,11 @@
             "table_name": "permissions",
             "index_name": "permissions_pkey",
             "definition": "CREATE UNIQUE INDEX permissions_pkey ON hacklab.permissions USING btree (id)"
+        },
+        {
+            "table_name": "person_profile_photos",
+            "index_name": "person_profile_photos_pkey",
+            "definition": "CREATE UNIQUE INDEX person_profile_photos_pkey ON hacklab.person_profile_photos USING btree (person_id)"
         },
         {
             "table_name": "personal_access_tokens",
@@ -8578,6 +8682,18 @@
             "constraint_name": "permissions_pkey",
             "type": "p",
             "definition": "PRIMARY KEY (id)"
+        },
+        {
+            "table_name": "person_profile_photos",
+            "constraint_name": "person_profile_photos_person_id_foreign",
+            "type": "f",
+            "definition": "FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE"
+        },
+        {
+            "table_name": "person_profile_photos",
+            "constraint_name": "person_profile_photos_pkey",
+            "type": "p",
+            "definition": "PRIMARY KEY (person_id)"
         },
         {
             "table_name": "personal_access_tokens",

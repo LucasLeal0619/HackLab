@@ -10,11 +10,10 @@ export function parseHash(hash = window.location.hash) {
 
 export function go(to) {
   const path = to.startsWith('/') ? to : `/${to}`
-  if (`#${path}` === window.location.hash) {
-    window.dispatchEvent(new HashChangeEvent('hashchange'))
-  } else {
-    window.location.hash = path
-  }
+  if (`#${path}` === window.location.hash) return true
+  if (navigationGuard && !navigationGuard(path)) return false
+  window.location.hash = path
+  return true
 }
 
 // Troca a rota sem criar entrada no histórico (redirecionamentos de acesso).
@@ -26,6 +25,14 @@ export function replace(to) {
 
 const route = ref(parseHash())
 let bound = false
+let navigationGuard = null
+
+export function registerNavigationGuard(guard) {
+  navigationGuard = guard
+  return () => {
+    if (navigationGuard === guard) navigationGuard = null
+  }
+}
 
 export function useRoute() {
   if (!bound) {
