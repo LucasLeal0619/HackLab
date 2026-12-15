@@ -32,6 +32,7 @@ class UserResource extends JsonResource
             'person' => PersonResource::make($this->whenLoaded('person')),
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),
             'last_login_at' => $this->last_login_at?->toIso8601String(),
+            'password_changed_at' => $this->password_changed_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

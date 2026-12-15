@@ -1,6 +1,28 @@
+> [!CAUTION]
+> # ⚠️ ATENÇÃO, EQUIPE HACKLAB!
+>
+> ## ANTES DE COMEÇAR A PROGRAMAR, FAÇA GIT PULL E CONFIRA SE SUA BRANCH ESTÁ ATUALIZADA!
+>
+> ## NÃO TRABALHE EM UMA BRANCH DESATUALIZADA!
+>
+> ## NÃO FAÇA PUSH DIRETO NA MAIN!
+>
+> ## SINCRONIZE SUA BRANCH COM A DEV ANTES DE ABRIR UM PULL REQUEST!
+>
+> ## NUNCA RESOLVA CONFLITOS SOBRESCREVENDO ARQUIVOS SEM ANALISAR!
+>
+> Veja como fazer em [Antes de programar](#antes-de-programar). Sua pasta ainda tem o protótipo antigo? Leia [Quando fazer um clone novo](#quando-fazer-um-clone-novo).
+
 # HackLab
 
-Sistema interno de gestão dos Hackathons do Senac: equipes, jurados, avaliações, votação, resultados e relatórios. Frontend Vue 3, backend Laravel 12 e MySQL 8 no desenvolvimento.
+Sistema interno de gestão dos Hackathons do Senac: equipes, jurados, avaliações, votação, resultados e relatórios. As inscrições e a presença vêm da Even3.
+
+| Parte | Tecnologia |
+|---|---|
+| Frontend (`front/`) | Vue 3 e Vite, publicado no Netlify |
+| Backend (`back/`) | Laravel 12 com Sanctum, API em `/api/v1`, publicado no Render |
+| Banco de produção | PostgreSQL (Supabase) |
+| Banco de desenvolvimento | MySQL 8 na sua máquina |
 
 ## Pré-requisitos
 
@@ -16,7 +38,7 @@ Sistema interno de gestão dos Hackathons do Senac: equipes, jurados, avaliaçõ
 
 ```bat
 cd /d %USERPROFILE%\Documents
-git clone -b dev https://github.com/LucasLeal0619/HackLab---Contigencia.git HackLab
+git clone -b dev https://github.com/LucasLeal0619/HackLab.git HackLab
 ```
 
 **2. Criar os bancos.** No MySQL Workbench, abra a sua conexão e uma nova aba de consulta, cole o SQL e execute (⚡):
@@ -82,16 +104,97 @@ npm run test
 npm run build
 ```
 
+## Branches
+
+| Branch | Para que serve |
+|---|---|
+| `main` | Produção. Só recebe Pull Request aprovado pelo responsável. |
+| `dev` | Integração da equipe. Toda branch nova sai daqui. |
+| `feature/nome-curto`, `fix/nome-curto` | Uma por tarefa. É onde você trabalha. |
+| `Lucas`, `Pedro`, `stephanny` | Branches pessoais. Só o dono atualiza. |
+
+## Antes de programar
+
+Rode dentro da **sua pasta do HackLab**, na branch em que vai trabalhar. Não copie estes comandos para outros projetos: cada repositório tem as próprias regras.
+
+```bash
+git status
+git fetch origin --prune
+git pull --ff-only
+```
+
+- `git status` mostra a branch atual e se há alterações não salvas.
+- `git fetch` baixa as novidades sem mexer nos seus arquivos.
+- `git pull --ff-only` atualiza a branch só quando não há nada a misturar. Se recusar, nada foi alterado: leia a mensagem e siga os casos abaixo.
+
+Se aparecer `There is no tracking information`, sua branch ainda não foi enviada ao GitHub. Vá direto para [Atualizar sua branch com a dev](#atualizar-sua-branch-com-a-dev).
+
+### Se houver alterações locais
+
+Salve antes de atualizar, com um commit na sua branch:
+
+```bash
+git add .
+git status
+git commit -m "wip: o que estou fazendo"
+```
+
+Se ainda não quer fazer commit, guarde com `git stash -u` e devolva depois com `git stash pop`.
+
+### Atualizar sua branch com a dev
+
+Com tudo salvo, estando na sua branch:
+
+```bash
+git fetch origin --prune
+git merge origin/dev
+```
+
+Sem conflito, rode os testes e envie com `git push`.
+
+### Se aparecer conflito
+
+1. Rode `git status` para ver os arquivos em conflito.
+2. Abra cada um e procure `<<<<<<<`, `=======` e `>>>>>>>`. A parte de cima é a sua; a de baixo veio da `dev`.
+3. Entenda os dois lados e monte o resultado certo, que muitas vezes junta os dois. **Não aceite "todos os meus" ou "todos os deles" de uma vez.**
+4. Rode os testes, depois `git add` nos arquivos resolvidos e `git commit`.
+
+Não sabe qual lado vale? Rode `git merge --abort`, que desfaz só o merge, e pergunte a quem escreveu o outro lado.
+
+**O `git pull` não substitui essa revisão.** O Git junta linhas, mas não sabe se o resultado funciona. Em 14/12/2026, um merge resolvido sem análise trocou o sistema inteiro pelo protótipo antigo, e ele foi ao ar.
+
+### Quando fazer um clone novo
+
+Primeiro atualize normalmente. Depois confira se sua pasta ainda tem o protótipo antigo:
+
+```bash
+git ls-files front/src/store.js
+```
+
+Se não aparecer nada, sua branch está na versão real. Se aparecer `front/src/store.js` mesmo depois de atualizar, ou se o Git disser `refusing to merge unrelated histories`, faça um clone novo:
+
+1. **Não apague a pasta antiga** e não faça push a partir dela. Renomeie para `HackLab-antigo`.
+2. Clone de novo, como em [Instalação](#instalação).
+3. Copie o `back/.env` da pasta antiga.
+4. Se havia trabalho não enviado, avise o responsável antes de copiar arquivos por cima.
+
+Nunca use `--allow-unrelated-histories`: foi assim que o protótipo voltou.
+
+### Cuidado com `git reset --hard`
+
+Ele apaga, sem perguntar, tudo o que você não salvou em commit. Também pode tirar da sua branch commits que ainda não foram enviados. Para desistir de um merge, use `git merge --abort`; para guardar alterações, use `git stash -u`.
+
 ## Como enviar alterações
 
 ```bat
 cd /d %USERPROFILE%\Documents\HackLab
 git switch dev
-git pull
+git fetch origin --prune
+git pull --ff-only
 git switch -c feature/nome-curto
 ```
 
-Desenvolva e rode os testes. Depois, envie a branch:
+Desenvolva, [atualize com a `dev`](#atualizar-sua-branch-com-a-dev) e rode os testes. Depois, envie a branch:
 
 ```bat
 git add .

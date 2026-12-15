@@ -58,6 +58,7 @@ class UserService
                 'sector_id' => $this->sectorFor($role, $data['sector_id'] ?? null),
                 'email' => $data['email'],
                 'password' => $data['password'],
+                'password_changed_at' => now(),
                 'status' => $data['status'] ?? UserStatus::Active->value,
             ]);
 
@@ -84,6 +85,12 @@ class UserService
             $before = $this->snapshot($user);
             $user->fill($data);
             $credentialChanged = $user->isDirty('password');
+            if ($credentialChanged) {
+                $user->password_changed_at = now();
+            }
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
 
             if (! $user->isDirty()) {
                 return $user->load('person', 'role', 'sector');
