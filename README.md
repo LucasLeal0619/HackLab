@@ -11,7 +11,7 @@
 >
 > ## NUNCA RESOLVA CONFLITOS SOBRESCREVENDO ARQUIVOS SEM ANALISAR!
 >
-> Veja como fazer em [Antes de programar](#antes-de-programar). Sua pasta ainda tem o protótipo antigo? Leia [Quando fazer um clone novo](#quando-fazer-um-clone-novo).
+> Veja como fazer em [Antes de programar](#antes-de-programar). Não sabe se seu código é atual? [Confira em três comandos](#conferir-se-você-está-em-código-atual).
 
 # HackLab
 
@@ -111,11 +111,26 @@ npm run build
 | `main` | Produção. Só recebe Pull Request vindo da `dev`, com o CI verde. |
 | `dev` | Integração da equipe. Recebe as branches por Pull Request, com o CI verde. Toda branch nova sai daqui. |
 | `feature/nome-curto`, `fix/nome-curto` | Uma por tarefa. É onde você trabalha. |
-| `Lucas`, `Pedro`, `stephanny` | Branches pessoais. Só o dono atualiza. |
+| `Lucas`, `Pedro`, `stephanny` | Branches pessoais antigas. Só o dono mexe. Para tarefas novas, prefira uma branch nova. |
 
 ## Antes de programar
 
-Rode dentro da **sua pasta do HackLab**, na branch em que vai trabalhar. Não copie estes comandos para outros projetos: cada repositório tem as próprias regras.
+Rode dentro da **sua pasta do HackLab**. Não copie estes comandos para outros projetos: cada repositório tem as próprias regras.
+
+### Começar uma tarefa nova
+
+```bash
+git status
+git switch dev
+git pull --ff-only
+git switch -c feature/nome-curto
+```
+
+O `git status` precisa dizer `nothing to commit`. Se não disser, veja [Se houver alterações locais](#se-houver-alterações-locais).
+
+### Continuar uma tarefa
+
+Na sua branch:
 
 ```bash
 git status
@@ -123,11 +138,20 @@ git fetch origin --prune
 git pull --ff-only
 ```
 
-- `git status` mostra a branch atual e se há alterações não salvas.
-- `git fetch` baixa as novidades sem mexer nos seus arquivos.
-- `git pull --ff-only` atualiza a branch só quando não há nada a misturar. Se recusar, nada foi alterado: leia a mensagem e siga os casos abaixo.
+O `git pull --ff-only` só atualiza quando não há nada a misturar. Se recusar, nada foi alterado: leia a mensagem. Se aparecer `There is no tracking information`, sua branch ainda não foi enviada ao GitHub, e está tudo bem.
 
-Se aparecer `There is no tracking information`, sua branch ainda não foi enviada ao GitHub. Vá direto para [Atualizar sua branch com a dev](#atualizar-sua-branch-com-a-dev).
+### Conferir se você está em código atual
+
+```bash
+git fetch origin
+git rev-list --count HEAD..origin/dev
+git ls-files front/src/store.js
+```
+
+- O segundo comando mostra quantos commits faltam na sua branch. **`0` é atualizada.** Outro número: [atualize com a `dev`](#atualizar-sua-branch-com-a-dev).
+- O terceiro não deve mostrar nada. Se mostrar `front/src/store.js`, você está no **protótipo antigo**: veja [Clone muito desatualizado](#clone-muito-desatualizado).
+
+Depois de atualizar, rode `composer install` e `php artisan migrate` em `back`, e `npm install` em `front`. O `migrate` só mexe no banco da sua máquina.
 
 ### Se houver alterações locais
 
@@ -150,7 +174,19 @@ git fetch origin --prune
 git merge origin/dev
 ```
 
-Sem conflito, rode os testes e envie com `git push`.
+Sem conflito, rode os testes e envie com `git push`. Seus commits continuam na branch: o merge só acrescenta os da `dev`.
+
+### Branch pessoal antiga
+
+**Comece uma branch nova a partir da `dev`.** É mais seguro do que atualizar uma branch parada há semanas, e a antiga continua guardada no GitHub. Antes, veja se há algo só no seu computador:
+
+```bash
+git status
+git stash list
+git log --oneline --branches --not --remotes
+```
+
+Se os dois últimos não mostrarem nada e o primeiro disser `nothing to commit`, pode seguir. Se mostrarem algo, [guarde o trabalho](#guardar-trabalho-que-só-existe-no-seu-computador) primeiro.
 
 ### Se aparecer conflito
 
@@ -163,22 +199,33 @@ Não sabe qual lado vale? Rode `git merge --abort`, que desfaz só o merge, e pe
 
 **O `git pull` não substitui essa revisão.** O Git junta linhas, mas não sabe se o resultado funciona. Em 14/12/2026, um merge resolvido sem análise trocou o sistema inteiro pelo protótipo antigo, e ele foi ao ar.
 
-### Quando fazer um clone novo
+### Clone muito desatualizado
 
-Primeiro atualize normalmente. Depois confira se sua pasta ainda tem o protótipo antigo:
+Tente atualizar a `dev` primeiro: `git switch dev` e `git pull --ff-only`. Faça um clone novo se o comando recusar, se `front/src/store.js` continuar aparecendo na `dev` ou se o Git disser `refusing to merge unrelated histories`:
+
+1. [Guarde o trabalho](#guardar-trabalho-que-só-existe-no-seu-computador) que só existe na pasta antiga.
+2. **Não apague a pasta antiga.** Renomeie para `HackLab-antigo` e não trabalhe mais nela.
+3. Clone de novo, como em [Instalação](#instalação), e copie o `back/.env` da pasta antiga.
+
+### Guardar trabalho que só existe no seu computador
+
+Envie para uma branch de resgate, com o seu nome. Ela não altera a `dev` nem a `main`:
 
 ```bash
-git ls-files front/src/store.js
+git switch -c resgate/seu-nome
+git add .
+git status
+git commit -m "wip: trabalho guardado"
+git push -u origin resgate/seu-nome
 ```
 
-Se não aparecer nada, sua branch está na versão real. Se aparecer `front/src/store.js` mesmo depois de atualizar, ou se o Git disser `refusing to merge unrelated histories`, faça um clone novo:
+No `git status`, confira que nenhum `.env` aparece. Se houver algo no `git stash list`, rode `git stash pop` antes do `git add`. Depois, leve para uma branch nova só o que ainda serve.
 
-1. **Não apague a pasta antiga** e não faça push a partir dela. Renomeie para `HackLab-antigo`.
-2. Clone de novo, como em [Instalação](#instalação).
-3. Copie o `back/.env` da pasta antiga.
-4. Se havia trabalho não enviado, avise o responsável antes de copiar arquivos por cima.
+### Para o protótipo não voltar
 
-Nunca use `--allow-unrelated-histories`: foi assim que o protótipo voltou.
+- Antes do merge de um Pull Request, abra **Files changed**. Só deve haver arquivos que você mexeu. **Dezenas de arquivos que você não conhece: pare, não faça o merge** e peça ajuda à equipe.
+- Nunca use `--allow-unrelated-histories`: foi assim que o protótipo voltou.
+- Não arraste arquivos de uma pasta antiga para dentro do projeto.
 
 ### Cuidado com `git reset --hard`
 
@@ -186,15 +233,7 @@ Ele apaga, sem perguntar, tudo o que você não salvou em commit. Também pode t
 
 ## Como enviar alterações
 
-```bat
-cd /d %USERPROFILE%\Documents\HackLab
-git switch dev
-git fetch origin --prune
-git pull --ff-only
-git switch -c feature/nome-curto
-```
-
-Desenvolva, [atualize com a `dev`](#atualizar-sua-branch-com-a-dev) e rode os testes. Depois, envie a branch:
+[Crie a branch a partir da `dev`](#começar-uma-tarefa-nova). Desenvolva, [atualize com a `dev`](#atualizar-sua-branch-com-a-dev) e rode os testes. Depois, envie a branch:
 
 ```bat
 git add .
@@ -208,10 +247,13 @@ No `git status`, confira que nenhum `.env` aparece.
 ### Levar para a dev
 
 1. No GitHub, abra um Pull Request da sua branch para a `dev`.
-2. Espere os três checks do CI. Se algum falhar, corrija na sua branch e envie de novo.
-3. Com tudo verde, clique em **Create a merge commit**. Você mesmo pode fazer o merge: não precisa da aprovação de ninguém.
+2. Em **Files changed**, confira que só há arquivos que você mexeu.
+3. Espere os três checks do CI. Se algum falhar, corrija na sua branch e envie de novo.
+4. Com tudo verde, clique em **Create a merge commit**. Você mesmo pode fazer o merge: não precisa da aprovação de ninguém.
 
 Não quer esperar? Clique em **Enable auto-merge**, e o GitHub faz o merge quando o CI passar.
+
+Terminou? Para a próxima tarefa, comece outra branch a partir da `dev`.
 
 ## Como publicar
 
