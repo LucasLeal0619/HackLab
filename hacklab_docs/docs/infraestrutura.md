@@ -169,7 +169,7 @@ feature/* ou fix/*  ──git push──▶  GitHub  ──(Claude Code integra)
   - **Backend (Laravel + PostgreSQL 17):** migrations do zero, `hacklab:db-check`, Pint e testes;
   - **Frontend (Vue + Vite):** testes e build.
   - Não usa segredos nem serviços de produção, e não faz deploy.
-- **Proteção recomendada da `main`:** PR obrigatório, os dois checks obrigatórios e nada de push direto nem force-push.
+- **Proteção recomendada (`main` e `dev`):** PR obrigatório, os três checks do CI obrigatórios, sem push direto, sem force push e sem exclusão da branch. Na `main`, também uma aprovação de outro integrante. O CI roda só em PR, então o modo "After CI Checks Pass" do Render não publicaria um merge na `main`.
 - **Previews:** os Deploy Previews e Branch deploys do Netlify estão desligados desde 22/10/2026, porque o `netlify.toml` aponta para a API de produção.
 
 ## 3. Produção
@@ -583,6 +583,27 @@ O código não usa nada proprietário do Render nem do Supabase. Para trocar de 
 - O Supabase faz backups conforme o plano do projeto (verificar retenção no plano usado).
 - Além disso, `pg_dump` periódico do schema `hacklab` para um armazenamento **fora** do Supabase. O backup não pode depender da mesma conta.
 - Teste de restauração no `hacklab_dev` local antes do evento.
+
+## 7.1 Publicação e recuperação
+
+**Situação em 15/12/2026:** depois do incidente do merge `eb35019`, o Auto-Deploy do Render está em `Off` e o Auto Publishing do Netlify está bloqueado. Um merge na `main` não vai ao ar sozinho: a publicação é manual, pelo responsável.
+
+**Antes de publicar:**
+1. confirmar os três checks do CI no PR;
+2. anotar o deploy atual do Render e do Netlify;
+3. fazer backup do schema `hacklab` (§7);
+4. conferir as migrations pendentes, comparando `back/database/migrations` com `select migration from hacklab.migrations order by id desc`. O login depende delas, mas o `/api/v1/health` responde `ok` mesmo se faltar alguma.
+
+**Depois de publicar:** conferir `/api/v1/health`, login real, recarregar a página, perfil e os módulos principais.
+
+| Falha | O que fazer |
+|---|---|
+| Frontend | Netlify: abrir o último deploy bom, **Publish deploy** e manter a publicação bloqueada. Os deploys antigos são apagados após 30 dias no plano gratuito |
+| Build do Render | A versão anterior continua no ar. Corrigir por PR |
+| API com erro após o deploy | Render: **Rollback** para o deploy anterior. Pelo painel, isso também desliga o Auto-Deploy |
+| Banco | Não reverter migration em produção. Corrigir com uma migration nova |
+
+Não usar `git revert` no merge do PR #23 (`81c9ab3`): ele traria o protótipo de volta.
 
 ## 8. Histórico de decisões
 

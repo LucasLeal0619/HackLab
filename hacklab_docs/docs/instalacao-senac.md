@@ -35,7 +35,7 @@ Falta algum programa ou extensão? Veja [Solução de problemas](#solução-de-p
 
 ```bat
 cd /d %USERPROFILE%\Documents
-git clone -b dev https://github.com/LucasLeal0619/HackLab---Contigencia.git HackLab
+git clone -b dev https://github.com/LucasLeal0619/HackLab.git HackLab
 ```
 
 **Resultado esperado:** a pasta `Documents\HackLab`, com as pastas `back` e `front`. Todo o trabalho parte da `dev`; a `main` é a produção.
@@ -221,7 +221,7 @@ Para trazer o que foi integrado na `dev` e voltar a trabalhar.
 ```bat
 cd /d %USERPROFILE%\Documents\HackLab
 git switch dev
-git pull
+git pull --ff-only
 cd back
 composer install
 php artisan migrate
@@ -271,13 +271,13 @@ Para rodar só um arquivo de teste do backend: `php vendor\bin\phpunit -c phpuni
 1. Atualize a `dev`:
    ```bat
    git switch dev
-   git pull
+   git pull --ff-only
    ```
 2. Crie a sua branch: `feature/...` para funcionalidade, `fix/...` para correção.
    ```bat
    git switch -c feature/nome-curto
    ```
-3. Desenvolva e rode os testes (seção anterior).
+3. Desenvolva, atualize a sua branch com a `dev` ([como fazer](../../README.md#atualizar-sua-branch-com-a-dev)) e rode os testes (seção anterior).
 4. Faça o commit:
    ```bat
    git add .
