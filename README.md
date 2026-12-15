@@ -222,14 +222,12 @@ Qualquer integrante com acesso de escrita pode publicar:
    git fetch origin
    git diff --name-only origin/main origin/dev -- back/database/migrations
    ```
-   **Se aparecer algum arquivo, pare** e siga [Publicar com migration](hacklab_docs/docs/infraestrutura.md#publicar-com-migration) antes do merge. Sem isso, o sistema pode ficar fora do ar.
+   Se aparecer algum arquivo, confira as [regras para migrations](hacklab_docs/docs/infraestrutura.md#regras-para-migrations). **O deploy aplica a mudança no banco de produção sozinho:** ninguém roda `migrate` à mão, e apagar uma coluna apaga os dados dela.
 2. Abra um Pull Request da `dev` para a `main`.
 3. Com os três checks verdes, faça o merge com **Create a merge commit**, nunca squash.
-4. Espere o deploy e teste em https://hacklab-senac.netlify.app: entre com a sua conta e abra as telas que mudaram.
+4. O Netlify e o Render publicam sozinhos, em alguns minutos. Teste em https://hacklab-senac.netlify.app: entre com a sua conta e abra as telas que mudaram.
 
 Deu problema? Veja [Publicação e recuperação](hacklab_docs/docs/infraestrutura.md#71-publicação-e-recuperação).
-
-> Em 15/12/2026, a publicação automática do Netlify e do Render está desligada. Até ser religada, o merge na `main` não muda o site.
 
 ## Documentação
 
