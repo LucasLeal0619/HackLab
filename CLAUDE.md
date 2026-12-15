@@ -110,6 +110,7 @@ O HackLab gerencia:
 - avaliações;
 - votação;
 - resultados;
+- compras, orçamentos, fornecedores e despesas do Hackathon;
 - presença sincronizada;
 - relatórios;
 - auditoria;
@@ -228,8 +229,9 @@ Regras:
 - configuração só por variáveis de ambiente. Nada de host, URL ou domínio fixo no código (front usa `VITE_API_URL`);
 - **Supabase é só PostgreSQL gerenciado.** Laravel é dono de autenticação (Sanctum), autorização (Policies/Gates), regras, migrations, API e integração Even3. O frontend nunca acessa o Supabase. Não implementar regras em RLS;
 - produção conecta pelo **Session pooler (5432)** do Supabase, com `sslmode=require` e `search_path=hacklab`;
-- o Render Free dorme após 15 min sem tráfego (cold start de ~1 min). Antes de momentos críticos, chamar `GET /api/v1/health` (também é o Health Check Path). O Free serve só para validar o deploy: no evento, no mínimo o plano pago básico, decidido após a Fase 13. No Free, `HACKLAB_MIGRATE_ON_START=true` só no primeiro deploy (depois `false`) e SMTP nas portas 25/465/587 não está disponível;
-- migrations em produção só por `docker/prod/release.sh` (`migrate --force` + `RolePermissionSeeder`), no Pre-Deploy ou com `HACKLAB_MIGRATE_ON_START=true`; nunca no `docker build`;
+- o Render Free dorme após 15 min sem tráfego (cold start de ~1 min). Antes de momentos críticos, chamar `GET /api/v1/health` (também é o Health Check Path). O Free serve só para validar o deploy: no evento, no mínimo o plano pago básico, decidido após a Fase 13. No Free, SMTP nas portas 25/465/587 não está disponível;
+- migrations em produção só por `docker/prod/release.sh` (`migrate --force` + `RolePermissionSeeder`), que roda sozinho em cada start do container com `HACKLAB_MIGRATE_ON_START=true` (permanente desde 15/12/2026) ou no Pre-Deploy do plano pago; nunca no `docker build` e nunca à mão;
+- toda migration nova é **incremental e compatível com a versão anterior** do código: só acrescenta. Apagar ou renomear fica para outra publicação, quando nada mais usar a estrutura antiga. Nunca editar migration já publicada (`docs/infraestrutura.md` §7.1);
 - IP do cliente só por `$request->ip()`, resolvido pelo `ResolveClientIp` (proxy assinado do Netlify → `CF-Connecting-IP`). Não ler `X-Forwarded-For`/`X-Real-IP` direto, não usar `TRUSTED_PROXIES=*` e nunca confiar em `X-Forwarded-Host` (`docs/infraestrutura.md` §3.2.8);
 - o Web Service não roda o Scheduler: sincronização agendada só por Render Cron Job (`even3:sync`). Não há worker de fila (nenhum fluxo usa fila);
 - trocar de hospedagem (ex.: servidor do Senac) não exige mudar código: mesma imagem Docker, `pg_dump`/`pg_restore`, novo `VITE_API_URL`.
@@ -241,28 +243,28 @@ Detalhes, riscos e pendências (incluindo o cookie de sessão entre domínios `o
 Duas branches permanentes, sem homologação/staging:
 
 ```text
-feature/* ou fix/*  ──git push──▶  GitHub  ──(Claude Code integra)──▶  dev  ──(publicação autorizada)──▶  main
+sua branch  ──PR + CI verde──▶  dev  ──PR + CI verde──▶  main  ──▶  Netlify e Render
 ```
 
-- `main`: produção (Render + Netlify + Supabase). Nada de push direto; só entra com o CI verde e **autorização explícita do responsável**.
-- `dev`: integração da equipe (MySQL local). Não dispara deploy (Render e Netlify publicam só a `main`).
+- `main`: produção (Render + Netlify + Supabase). Nada de push direto: só entra por PR com os três checks do CI verdes. Não exige aprovação de ninguém.
+- `dev`: integração da equipe (MySQL local). Também só por PR com o CI verde, sem aprovação. Não dispara deploy (Render e Netlify publicam só a `main`).
 - `feature/*`/`fix/*`: temporárias, uma por tarefa, criadas pelos integrantes a partir da `dev` atualizada.
 - Arquivos `.env`, senhas, tokens e dados de produção nunca no Git.
 
-**Integrantes (equipe do Senac):** desenvolvem cada um na própria branch (criada a partir da `dev` atualizada) e testam com MySQL local; só fazem commit, `git push` da branch e avisam o nome dela ao responsável. **Não** precisam abrir PR, resolver todos os conflitos com a `dev`, adaptar para PostgreSQL nem publicar (guia no `README.md`). A revisão e os ajustes técnicos são do Claude Code.
+**Integrantes (equipe do Senac):** desenvolvem na própria branch, atualizada com a `dev`, e testam com MySQL local. Abrem o PR para a `dev` e fazem o próprio merge quando o CI passar (guia no `README.md`). Qualquer integrante com acesso de escrita pode criar e mesclar o PR de `dev` para `main`. Conflito difícil ou ajuste para PostgreSQL pode ser pedido ao Claude Code.
 
-**Claude Code — integração de uma branch na `dev`** (quando o responsável informar a branch):
+**Claude Code — integração de uma branch na `dev`** (quando um integrante pedir):
 1. buscar a branch (`git fetch origin <branch>`) e analisar o diff contra a `dev`: arquivos, migrations, regras de negócio afetadas (este arquivo e `docs/regras-de-negocio.md`);
 2. identificar conflitos com a `dev` e resolvê-los numa branch de integração própria, sem reescrever a branch do integrante;
 3. garantir a compatibilidade MySQL/PostgreSQL (§2 Banco): `whereILike` em vez de `ilike`, caminho `Dialect::isMysql()` nas migrations com SQL próprio de um banco, triggers equivalentes (`MysqlTrigger`), `TransactionLock` para travas; o caminho PostgreSQL não muda (referência `tests/Fixtures/pgsql-schema.json`);
 4. ajustar migrations, SQL e testes quando necessário; regra nova de integridade com teste nos dois bancos;
 5. rodar as verificações: suíte PostgreSQL, suíte MySQL (`phpunit.mysql.xml`), Pint, testes e build do front;
-6. abrir **sempre** um PR de integração do Claude Code para a `dev` (nunca para a `main`), para o GitHub Actions rodar os três checks (Backend PostgreSQL 17, Backend MySQL 8, Frontend); mesclar só com os três verdes e as aprovações aplicáveis;
+6. abrir um PR para a `dev`, para o GitHub Actions rodar os três checks (Backend PostgreSQL 17, Backend MySQL 8, Frontend); mesclar só com os três verdes;
 7. apresentar um relatório: o que entrou, ajustes feitos, testes e riscos.
 
-Parar e pedir aprovação antes de integrar quando houver: alteração funcional relevante, conflito que exija decisão de negócio, mudança de regra deste arquivo ou risco de regressão.
+O Claude Code para e pergunta a quem pediu antes de integrar quando houver: alteração funcional relevante, conflito que exija decisão de negócio, mudança de regra deste arquivo ou risco de regressão.
 
-**Publicação `dev` → `main`:** só com autorização explícita do responsável. O Claude Code avalia o que está na `dev` e não na `main`, separa o que foi autorizado (a publicação pode ser **parcial**, nunca presumir tudo), adapta incompatibilidades, roda as suítes MySQL e PostgreSQL, revisa migrations e efeitos sobre os dados de produção, prepara o PR para a `main` e apresenta os riscos antes. Nenhum merge na `main` sem autorização explícita.
+**Publicação `dev` → `main`:** decisão de qualquer integrante com acesso de escrita, sem aprovação de terceiros. O Claude Code só abre ou mescla esse PR quando um integrante pedir. Antes, confere se as migrations novas seguem a política de `docs/infraestrutura.md` §7.1: o deploy as aplica em produção sem outra revisão. Usar **merge commit**, nunca squash, para `dev` e `main` manterem o mesmo histórico.
 
 ### 5.7 O que cada categoria da Even3 faz
 
@@ -297,6 +299,7 @@ O HackLab é autoridade sobre `Participant`, `User`, perfil, setor, `Company`, `
 - E-mail pode ajudar a vincular pessoa, mas não deve ser a única chave externa.
 - Webhooks devem ser idempotentes.
 - Sincronizações devem ser repetíveis sem duplicar dados.
+- O Setor Financeiro é persistido por evento; somente Administrador e Gestor/Editor vinculados ao setor ativo “Setor Financeiro” podem consultá-lo. A API valida `finance.view`/`finance.manage`; valores e totais nunca são fixos, e o total é derivado da quantidade e do preço.
 - Paginar listagens grandes.
 - Usar soft delete apenas onde houver necessidade real de recuperação/histórico.
 - Não apagar logs de auditoria via interface.

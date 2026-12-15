@@ -18,6 +18,7 @@ final class AuditActionCatalog
         'people' => 'Pessoas',
         'events' => 'Eventos',
         'sectors' => 'Setores',
+        'finance' => 'Financeiro',
         'meetings' => 'Reuniões',
         'classes' => 'Turmas',
         'participants' => 'Participantes',
@@ -41,6 +42,8 @@ final class AuditActionCatalog
         AuditAction::LOGOUT => ['auth', 'Logout realizado'],
         AuditAction::USER_SELF_ACTIVATED => ['auth', 'Primeiro acesso concluído'],
         AuditAction::PASSWORD_RESET_COMPLETED => ['auth', 'Senha redefinida por e-mail'],
+        AuditAction::PASSWORD_CHANGED => ['auth', 'Senha alterada pelo usuário'],
+        AuditAction::USER_PROFILE_PHOTO_UPDATED => ['auth', 'Foto do perfil atualizada'],
 
         AuditAction::USER_CREATED => ['users', 'Usuário criado'],
         AuditAction::USER_UPDATED => ['users', 'Usuário alterado'],
@@ -61,6 +64,10 @@ final class AuditActionCatalog
         AuditAction::SECTOR_UPDATED => ['sectors', 'Setor alterado'],
         AuditAction::SECTOR_ACTIVATED => ['sectors', 'Setor ativado'],
         AuditAction::SECTOR_INACTIVATED => ['sectors', 'Setor inativado'],
+
+        AuditAction::FINANCIAL_ITEM_CREATED => ['finance', 'Item financeiro cadastrado'],
+        AuditAction::FINANCIAL_ITEM_UPDATED => ['finance', 'Item financeiro alterado'],
+        AuditAction::FINANCIAL_ITEM_DELETED => ['finance', 'Item financeiro excluído'],
 
         AuditAction::MEETING_CREATED => ['meetings', 'Reunião criada'],
         AuditAction::MEETING_UPDATED => ['meetings', 'Reunião alterada'],

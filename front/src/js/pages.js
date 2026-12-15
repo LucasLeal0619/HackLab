@@ -7,6 +7,8 @@ const Companies = lazy(() => import('@/pages/Companies.vue'))
 const Attendance = lazy(() => import('@/pages/Attendance.vue'))
 
 export const PAGES = {
+  'meu-perfil': { component: lazy(() => import('@/pages/Profile.vue')) },
+  senha: { component: lazy(() => import('@/pages/ChangePassword.vue')) },
   dashboard: { component: lazy(() => import('@/pages/Dashboard.vue')) },
   config: { component: lazy(() => import('@/pages/EventConfig.vue')) },
   usuarios: { component: lazy(() => import('@/pages/Users.vue')) },
@@ -19,6 +21,7 @@ export const PAGES = {
   desafio: { component: lazy(() => import('@/pages/ChallengeDetail.vue')) },
   distribuicao: { component: lazy(() => import('@/pages/Distribution.vue')) },
   setores: { component: lazy(() => import('@/pages/Sectors.vue')) },
+  financeiro: { component: lazy(() => import('@/pages/Financial.vue')) },
   reunioes: { component: lazy(() => import('@/pages/Meetings.vue')) },
   reuniao: { component: lazy(() => import('@/pages/MeetingDetail.vue')) },
   pendencias: { component: lazy(() => import('@/pages/Tasks.vue')) },

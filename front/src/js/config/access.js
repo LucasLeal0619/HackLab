@@ -15,6 +15,7 @@ export const ROUTES = {
   desafio: ['challenges.view'],
   distribuicao: ['challenges.view'],
   setores: ['sectors.view'],
+  financeiro: ['finance.view'],
   reunioes: ['meetings.view'],
   reuniao: ['meetings.view'],
   pendencias: ['tasks.view'],
@@ -39,6 +40,7 @@ export const PUBLIC_ROUTES = new Set(['primeiro-acesso', 'ativar-conta', 'esquec
 
 // Páginas abertas sem o Shell administrativo (tela cheia ou focada).
 export const BARE_ROUTES = new Set(['area-jurado', 'avaliar', 'votacao', 'apresentacao'])
+export const ACCOUNT_ROUTES = new Set(['meu-perfil', 'senha'])
 
 // Perfis com experiência focada (sem Sidebar): rota inicial e rotas da experiência.
 // O resultado oficial publicado (painel) também fica disponível a eles (results.view_published).
@@ -148,6 +150,7 @@ export function focusFor(role) {
 
 export function canAccess(user, path) {
   const route = String(path || '').split('?')[0]
+  if (ACCOUNT_ROUTES.has(route)) return Boolean(user)
   const required = ROUTES[route]
   if (!required || !user) return false
   const focus = focusFor(user.role?.code)

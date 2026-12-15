@@ -75,6 +75,14 @@ export function useUsers() {
 
   const needsSector = computed(() => SECTOR_ROLES.includes(form.value.role))
 
+  // Setor pertence a um evento: sem evento ativo ou sem setor ativo nele, não há o que escolher.
+  // 'no-event' | 'no-sectors' | null (há setores, ainda carregando ou o perfil não usa setor).
+  const sectorGap = computed(() => {
+    if (!needsSector.value || activeSectors.value.length) return null
+    if (!eventContext.activeEventId) return 'no-event'
+    return sectors.loaded.value && !sectors.loading.value ? 'no-sectors' : null
+  })
+
   function openCreate() {
     form.value = emptyForm()
     personSearch.value = ''
@@ -82,6 +90,7 @@ export function useUsers() {
     showPassword.value = false
     save.clear()
     modal.value = 'create'
+    sectors.load()
   }
 
   function openDetail(item) {
@@ -104,6 +113,7 @@ export function useUsers() {
     showPassword.value = false
     update.clear()
     modal.value = 'edit'
+    sectors.load()
   }
 
   const save = useAction(async () => {
@@ -169,6 +179,7 @@ export function useUsers() {
     form,
     showPassword,
     needsSector,
+    sectorGap,
     personSearch,
     people,
     searchPeople,

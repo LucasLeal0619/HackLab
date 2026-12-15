@@ -31,6 +31,10 @@ function setUser(user) {
   auth.bootError = null
 }
 
+export function updateAuthenticatedUser(user) {
+  if (auth.status === AUTH.AUTHENTICATED && user) setUser(user)
+}
+
 export function clearSession() {
   const had = auth.status === AUTH.AUTHENTICATED
   auth.user = null

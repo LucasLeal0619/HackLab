@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\V1\EventController;
 use App\Http\Controllers\Api\V1\EventDashboardController;
 use App\Http\Controllers\Api\V1\EventDayController;
 use App\Http\Controllers\Api\V1\EventRegistrationController;
+use App\Http\Controllers\Api\V1\FinancialItemController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\JurorController;
 use App\Http\Controllers\Api\V1\MeetingController;
@@ -67,6 +68,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
+        Route::patch('/auth/me/profile', [AuthController::class, 'updateProfile'])->name('auth.me.profile');
+        Route::post('/auth/me/password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1')->name('auth.me.password');
+        Route::get('/auth/me/photo', [AuthController::class, 'showProfilePhoto'])->name('auth.me.photo');
+        Route::post('/auth/me/photo', [AuthController::class, 'storeProfilePhoto'])->name('auth.me.photo.store');
+        Route::delete('/auth/me/photo', [AuthController::class, 'deleteProfilePhoto'])->name('auth.me.photo.delete');
 
         Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
 
@@ -91,6 +97,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('/sectors/{sector}', [SectorController::class, 'show'])->name('sectors.show');
         Route::patch('/sectors/{sector}', [SectorController::class, 'update'])->name('sectors.update');
         Route::patch('/sectors/{sector}/status', [SectorController::class, 'updateStatus'])->name('sectors.status');
+
+        Route::get('/events/{event}/financial-items', [FinancialItemController::class, 'index'])->name('events.financial-items.index');
+        Route::post('/events/{event}/financial-items', [FinancialItemController::class, 'store'])->name('events.financial-items.store');
+        Route::patch('/financial-items/{financialItem}', [FinancialItemController::class, 'update'])->name('financial-items.update');
+        Route::delete('/financial-items/{financialItem}', [FinancialItemController::class, 'destroy'])->name('financial-items.destroy');
 
         Route::get('/events/{event}/meetings', [MeetingController::class, 'index'])->name('events.meetings.index');
         Route::post('/events/{event}/meetings', [MeetingController::class, 'store'])->name('events.meetings.store');

@@ -108,6 +108,7 @@ class AccountActivationService
                     'sector_id' => null,
                     'email' => $record->requested_email,
                     'password' => $password,
+                    'password_changed_at' => now(),
                     'status' => UserStatus::Active->value,
                     // O link enviado a este endereço provou a posse da caixa postal.
                     'email_verified_at' => now(),

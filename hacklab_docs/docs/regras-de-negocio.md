@@ -80,6 +80,22 @@ Somente avaliações atribuídas e funcionalidades necessárias ao perfil.
 ### Votante
 Somente votação e experiência pública autorizada. Vota apenas nas sessões em que foi declarado elegível (§11.2).
 
+## 4.1 Financeiro
+
+- A área financeira é aberta a partir de Setores e pertence ao evento ativo.
+- Administrador tem escopo global. Gestor e Editor só acessam se estiverem vinculados a um setor ativo
+  chamado `Setor Financeiro` do mesmo evento. Consultor, Jurado e Votante não acessam.
+- A API valida `finance.view` para leitura e `finance.manage` para criar, editar e excluir.
+- Categoria, nome do item, especificação, quantidade, unidade e status são informados pelo usuário.
+  Fornecedor, preço unitário e observação podem ficar vazios enquanto houver cotação pendente.
+- Quantidade e preço não podem ser negativos. Preço nulo é distinto de preço zero.
+- Total do item = quantidade × preço unitário, arredondado a centavos; total é somente leitura.
+- Total estimado soma todos os itens com preço informado. O resumo por categoria agrupa as categorias
+  encontradas nos itens, sem categorias ou valores fixos.
+- Itens cotados são os que têm preço informado e status iniciado por “Cotado”; pendentes são os que
+  aguardam preço ou têm status “A cotar”. Os demais status permanecem disponíveis para acompanhamento.
+- Criação, edição e exclusão são auditadas. Exclusão exige confirmação na interface.
+
 ## 5. Pendência
 
 Pendência = algo que precisa ser feito.
@@ -477,6 +493,10 @@ Pessoa pode não possuir conta.
 
 Conta deve ser criada somente quando houver necessidade de acesso ao HackLab.
 
+O usuário autenticado pode consultar e atualizar somente os dados pessoais da própria `Person` e o e-mail da própria conta. Gênero é opcional (Feminino, Masculino, Não binário, Outro ou Prefiro não informar). O e-mail é normalizado, precisa ser único entre contas e, ao mudar, atualiza `Person.email` e deixa a conta sem e-mail verificado (`email_verified_at = null`). Nome, e-mail, telefone e gênero seguem a auditoria de Pessoas/Usuários.
+
+Foto de perfil é opcional, individual por pessoa, aceita JPG/PNG/WebP até 2 MB e pode ser substituída ou removida pelo próprio usuário. O conteúdo validado é persistido no banco (não no disco efêmero do container). Senha nunca é devolvida pela API nem incluída na auditoria; a troca autenticada exige a senha atual e a política definida para senhas.
+
 ### 19.1 Primeiro acesso (Complemento 11.1)
 
 Contas administrativas (Administrador, Gestor, Editor, Consultor) são criadas pelo Administrador. **Votantes elegíveis e Jurados internos ativam o próprio acesso por e-mail.** Ninguém escolhe o próprio perfil e não existe cadastro público.
@@ -506,6 +526,7 @@ Contas administrativas (Administrador, Gestor, Editor, Consultor) são criadas p
 - Para quem já tem conta (`ACTIVE`). Resposta pública sempre genérica.
 - Link de uso único, válido por 60 minutos. A nova senha segue a mesma política (mínimo 8, letras e números).
 - Ao redefinir, todas as sessões abertas da conta são encerradas; o usuário entra de novo com a nova senha.
+- Na troca autenticada, as demais sessões da conta são encerradas e a sessão atual continua ativa. `password_changed_at` é exibido no perfil quando disponível.
 
 ## 20. Relatórios
 
@@ -522,7 +543,7 @@ Regras da Fase 11:
 - Votação: participação por sessão (elegíveis, votos, %). Contagem por equipe só aparece pelo resultado oficial publicado; nunca durante a sessão aberta. Nunca eleitor → equipe, id ou e-mail de votante.
 - Resultado oficial: vem do snapshot da publicação `PUBLISHED` atual (versão e data), sem recalcular; técnico e popular em seções separadas, sem nota combinada. Sem publicação: "Resultado oficial ainda não publicado." Ranking técnico não publicado não aparece no relatório.
 - Nunca entram em relatório: senha, documento pessoal, código de check-in, token/segredo da Even3, cookies, auditoria (before/after).
-- Não há relatório financeiro (não existe domínio financeiro).
+- O financeiro não integra os relatórios consolidados; seus registros e resumos ficam na área Setor Financeiro.
 
 ## 21. Regra de consistência
 
