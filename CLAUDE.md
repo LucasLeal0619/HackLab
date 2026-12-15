@@ -229,8 +229,9 @@ Regras:
 - configuração só por variáveis de ambiente. Nada de host, URL ou domínio fixo no código (front usa `VITE_API_URL`);
 - **Supabase é só PostgreSQL gerenciado.** Laravel é dono de autenticação (Sanctum), autorização (Policies/Gates), regras, migrations, API e integração Even3. O frontend nunca acessa o Supabase. Não implementar regras em RLS;
 - produção conecta pelo **Session pooler (5432)** do Supabase, com `sslmode=require` e `search_path=hacklab`;
-- o Render Free dorme após 15 min sem tráfego (cold start de ~1 min). Antes de momentos críticos, chamar `GET /api/v1/health` (também é o Health Check Path). O Free serve só para validar o deploy: no evento, no mínimo o plano pago básico, decidido após a Fase 13. No Free, `HACKLAB_MIGRATE_ON_START=true` só no primeiro deploy (depois `false`) e SMTP nas portas 25/465/587 não está disponível;
-- migrations em produção só por `docker/prod/release.sh` (`migrate --force` + `RolePermissionSeeder`), no Pre-Deploy ou com `HACKLAB_MIGRATE_ON_START=true`; nunca no `docker build`;
+- o Render Free dorme após 15 min sem tráfego (cold start de ~1 min). Antes de momentos críticos, chamar `GET /api/v1/health` (também é o Health Check Path). O Free serve só para validar o deploy: no evento, no mínimo o plano pago básico, decidido após a Fase 13. No Free, SMTP nas portas 25/465/587 não está disponível;
+- migrations em produção só por `docker/prod/release.sh` (`migrate --force` + `RolePermissionSeeder`), que roda sozinho em cada start do container com `HACKLAB_MIGRATE_ON_START=true` (permanente desde 15/12/2026) ou no Pre-Deploy do plano pago; nunca no `docker build` e nunca à mão;
+- toda migration nova é **incremental e compatível com a versão anterior** do código: só acrescenta. Apagar ou renomear fica para outra publicação, quando nada mais usar a estrutura antiga. Nunca editar migration já publicada (`docs/infraestrutura.md` §7.1);
 - IP do cliente só por `$request->ip()`, resolvido pelo `ResolveClientIp` (proxy assinado do Netlify → `CF-Connecting-IP`). Não ler `X-Forwarded-For`/`X-Real-IP` direto, não usar `TRUSTED_PROXIES=*` e nunca confiar em `X-Forwarded-Host` (`docs/infraestrutura.md` §3.2.8);
 - o Web Service não roda o Scheduler: sincronização agendada só por Render Cron Job (`even3:sync`). Não há worker de fila (nenhum fluxo usa fila);
 - trocar de hospedagem (ex.: servidor do Senac) não exige mudar código: mesma imagem Docker, `pg_dump`/`pg_restore`, novo `VITE_API_URL`.
@@ -263,7 +264,7 @@ sua branch  ──PR + CI verde──▶  dev  ──PR + CI verde──▶  mai
 
 O Claude Code para e pergunta a quem pediu antes de integrar quando houver: alteração funcional relevante, conflito que exija decisão de negócio, mudança de regra deste arquivo ou risco de regressão.
 
-**Publicação `dev` → `main`:** decisão de qualquer integrante com acesso de escrita, sem aprovação de terceiros. O Claude Code só abre ou mescla esse PR quando um integrante pedir. Antes, confere se há migration nova: ela precisa do procedimento de `docs/infraestrutura.md` §7.1. Usar **merge commit**, nunca squash, para `dev` e `main` manterem o mesmo histórico.
+**Publicação `dev` → `main`:** decisão de qualquer integrante com acesso de escrita, sem aprovação de terceiros. O Claude Code só abre ou mescla esse PR quando um integrante pedir. Antes, confere se as migrations novas seguem a política de `docs/infraestrutura.md` §7.1: o deploy as aplica em produção sem outra revisão. Usar **merge commit**, nunca squash, para `dev` e `main` manterem o mesmo histórico.
 
 ### 5.7 O que cada categoria da Even3 faz
 
