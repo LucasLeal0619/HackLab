@@ -87,8 +87,9 @@ describe('App', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
     await flushPromises()
 
-    await vi.waitFor(() => expect(wrapper.find('.profile-card').exists()).toBe(true))
+    // A página é carregada sob demanda: num CI lento, passa do 1 s padrão do waitFor.
+    await vi.waitFor(() => expect(wrapper.find('.profile-card').exists()).toBe(true), { timeout: 8000 })
     expect(wrapper.text()).toContain('Informações pessoais')
     expect(wrapper.text()).not.toContain('Não foi possível carregar os eventos')
-  })
+  }, 15000)
 })
