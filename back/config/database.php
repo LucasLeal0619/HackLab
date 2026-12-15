@@ -17,7 +17,7 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    'default' => env('DB_CONNECTION', 'pgsql'),
 
     /*
     |--------------------------------------------------------------------------
@@ -54,11 +54,18 @@ return [
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            // Desenvolvimento local da equipe (HACKLAB-DEV-001): texto comparado como no PostgreSQL — diferencia
+            // maiúsculas e acentos (as_cs); busca sem maiúsculas é explícita (whereILike). Exige MySQL 8.0.19+.
+            'collation' => env('DB_COLLATION', 'utf8mb4_0900_as_cs'),
+            // Mesmo isolamento do PostgreSQL: cada comando enxerga o que já foi confirmado (regras de integridade).
+            'isolation_level' => 'READ COMMITTED',
+            // Sessão em UTC, como o app (config/app.php) e a produção: sem isto o MySQL usa o fuso do Windows
+            // (UTC−3 no Brasil) e converte literais com offset ("…+00:00") nos filtros por data/hora.
+            'timezone' => '+00:00',
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'engine' => null,
+            'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
@@ -89,14 +96,17 @@ return [
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
-            'database' => env('DB_DATABASE', 'laravel'),
-            'username' => env('DB_USERNAME', 'root'),
+            'database' => env('DB_DATABASE', 'hacklab_dev'),
+            'username' => env('DB_USERNAME', 'hacklab'),
             'password' => env('DB_PASSWORD', ''),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Tabelas do HackLab no schema `hacklab`, nunca em `public` (o Supabase expõe `public` pela Data API).
+            'search_path' => env('DB_SEARCH_PATH', 'hacklab'),
+            // Produção (Supabase): require ou verify-full. DatabaseEnvironmentGuard recusa produção sem SSL.
+            'sslmode' => env('DB_SSLMODE', 'require'),
+            'sslrootcert' => env('DB_SSLROOTCERT') ?: null,
         ],
 
         'sqlsrv' => [
@@ -131,6 +141,10 @@ return [
         'table' => 'migrations',
         'update_date_on_publish' => true,
     ],
+
+    // migrate:fresh/refresh/reset/rollback e db:wipe só rodam em banco "_test" (App\Support\Database\DestructiveCommandGuard).
+    // true libera no hacklab_dev para UM comando intencional; nunca em production.
+    'allow_destructive_commands' => (bool) env('HACKLAB_ALLOW_DESTRUCTIVE_DB', false),
 
     /*
     |--------------------------------------------------------------------------
