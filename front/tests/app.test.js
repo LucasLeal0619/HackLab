@@ -99,6 +99,8 @@ describe('App', () => {
 
     await vi.waitFor(() => expect(wrapper.find('.profile-card').exists()).toBe(true), { timeout: 4000 })
     expect(wrapper.text()).toContain('Informações pessoais')
+    expect(wrapper.find('.profile-photo-row').exists()).toBe(false)
+    expect(wrapper.find('input[type="file"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Não foi possível carregar os eventos')
   })
 })

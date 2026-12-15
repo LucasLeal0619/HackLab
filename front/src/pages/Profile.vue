@@ -6,9 +6,8 @@ import Page from '../components/Page.vue'
 import { useProfile } from '@/js/pages/profile'
 
 const {
-  user, form, editing, request, save, savePhoto, removePhoto, fileInput, selectedPhoto,
-  currentPhoto, currentPhotoFailed, hasChanges, GENDER_OPTIONS, startEditing, onPhoneInput,
-  choosePhoto, cancelChanges, askRemovePhoto, markPhotoFailed, genderLabel, formatDate, go,
+  user, form, editing, request, save, hasChanges, GENDER_OPTIONS, startEditing, onPhoneInput,
+  cancelChanges, genderLabel, formatDate, go,
 } = useProfile()
 </script>
 
@@ -16,24 +15,6 @@ const {
   <Page title="Informações pessoais" subtitle="Consulte e atualize as informações da sua conta no HackLab.">
     <LoadState :loading="request.loading.value && !request.loaded.value" :loaded="request.loaded.value" :error="request.error.value" @retry="request.load()">
       <section class="profile-card" aria-label="Dados pessoais">
-        <div class="profile-photo-row">
-          <div class="profile-photo-preview" aria-label="Foto do perfil">
-            <img v-if="currentPhoto && !currentPhotoFailed" :src="currentPhoto" alt="Foto do perfil" crossorigin="use-credentials" @error="markPhotoFailed" />
-            <Icon v-else name="user" :size="36" />
-          </div>
-          <div class="profile-photo-copy">
-            <strong>Foto do perfil</strong>
-            <span>JPG, PNG ou WebP · até 2 MB</span>
-            <div class="profile-photo-actions">
-              <input ref="fileInput" class="profile-file-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Selecionar foto do perfil" @change="choosePhoto" />
-              <button class="btn ghost small" type="button" @click="fileInput?.click()"><Icon name="camera" :size="15" /> {{ selectedPhoto ? 'Escolher outra' : 'Selecionar foto' }}</button>
-              <button v-if="selectedPhoto" class="btn small" type="button" :disabled="savePhoto.pending.value" @click="savePhoto.run()">{{ savePhoto.pending.value ? 'Atualizando…' : 'Atualizar foto' }}</button>
-              <button v-else-if="user?.profile_photo_url" class="btn ghost small" type="button" :disabled="removePhoto.pending.value" @click="askRemovePhoto">Remover</button>
-            </div>
-            <p v-if="selectedPhoto" class="profile-photo-selected">{{ selectedPhoto.name }}</p>
-          </div>
-        </div>
-
         <div class="profile-rows">
           <div class="profile-row">
             <div class="profile-row-icon"><Icon name="user" /></div>

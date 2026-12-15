@@ -30,6 +30,18 @@
   padding: 0 12px;
   color: var(--text);
 }
+.topbar .a11y-btn {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  color: var(--text);
+}
+.topbar .a11y-btn:hover { background: var(--surface); }
+.topbar .a11y-label { display: none; }
 .icon-btn { width: 36px; height: 36px; justify-content: center; align-items: center; padding: 0; position: relative; line-height: 0; }
 .icon-btn svg { display: block; }
 .dot {
