@@ -1,83 +1,74 @@
 <script setup>
 import { ref } from 'vue'
-import { ACCOUNTS } from '../model'
-import { useHack } from '../store'
+import { go } from '@/js/router'
+import { login } from '@/js/stores/auth'
+import { rememberEmail, rememberedEmail } from '@/js/stores/ui'
+import AuthFrame from '../components/AuthFrame.vue'
 import Field from '../components/Field.vue'
 import Icon from '../components/Icon.vue'
-import Logo from '../components/Logo.vue'
-import Modal from '../components/Modal.vue'
 
-const { login } = useHack()
-const remembered = localStorage.getItem('hacklab.remember') || ''
+const remembered = rememberedEmail()
 const email = ref(remembered)
 const password = ref('')
 const remember = ref(Boolean(remembered))
 const show = ref(false)
 const error = ref('')
-const forgot = ref(false)
-const a11y = ref(false)
+const fieldErrors = ref({})
+const pending = ref(false)
 
-function submit(event) {
+async function submit(event) {
   event.preventDefault()
-  error.value = login(email.value, password.value, remember.value)
+  if (pending.value) return
+  pending.value = true
+  error.value = ''
+  fieldErrors.value = {}
+  try {
+    await login(email.value, password.value)
+    rememberEmail(email.value, remember.value)
+    password.value = ''
+    // O App leva para a página inicial do perfil (ou para a rota que foi pedida antes do login).
+  } catch (caught) {
+    if (caught.kind === 'validation') {
+      // Credencial inválida volta como 422 no campo e-mail: mensagem única, sem dizer qual dado errou.
+      fieldErrors.value = caught.status === 422 && caught.errors?.password ? { password: caught.fieldErrors.password } : {}
+      error.value = caught.errors?.email ? caught.fieldErrors.email : caught.message
+    } else {
+      error.value = caught.message
+    }
+  } finally {
+    pending.value = false
+  }
 }
 </script>
 
 <template>
-  <div class="login">
-    <section class="login-side">
-      <Logo />
-      <div class="login-copy">
-        <div class="bar" />
-        <h1>Organização do Hackathon em um só lugar.</h1>
-        <p>Planejamento, acompanhamento durante o evento e consulta de resultados, documentos e presença.</p>
-      </div>
-      <div class="login-foot">Hackathon Senac · Plataforma de gestão</div>
-    </section>
-    <section class="login-main">
-      <div class="login-tools">
-        <button class="a11y-btn" type="button" @click="a11y = true"><Icon name="access" :size="16" /> Acessibilidade</button>
-      </div>
-      <form class="login-card" @submit="submit">
-        <h2>Bem-vindo ao HackLab</h2>
-        <p class="lead">Acesse sua conta para acompanhar e gerenciar a organização do Hackathon.</p>
-        <p v-if="error" class="error">{{ error }}</p>
-        <Field label="E-mail">
-          <div class="input-icon">
-            <Icon name="mail" :size="16" />
-            <input v-model="email" class="input" type="email" placeholder="Digite seu e-mail" required />
-          </div>
-        </Field>
-        <Field label="Senha">
-          <div class="input-icon">
-            <Icon name="lock" :size="16" />
-            <input v-model="password" class="input" :type="show ? 'text' : 'password'" placeholder="Digite sua senha" required />
-            <button type="button" class="eye" :aria-label="show ? 'Ocultar senha' : 'Mostrar senha'" @click="show = !show"><Icon name="eye" :size="16" /></button>
-          </div>
-        </Field>
-        <div class="login-row">
-          <label class="check"><input v-model="remember" type="checkbox" /> Lembrar de mim</label>
-          <button type="button" class="linkish" @click="forgot = true">Esqueci minha senha</button>
+  <AuthFrame>
+    <form class="login-card" novalidate @submit="submit">
+      <h2>Bem-vindo ao <span class="login-brand-name">HackLab</span></h2>
+      <p class="lead">Acesse sua conta para acompanhar e gerenciar a organização do Hackathon.</p>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <Field label="E-mail">
+        <div class="input-icon">
+          <Icon name="mail" :size="16" />
+          <input v-model="email" class="input" type="email" autocomplete="username" placeholder="Digite seu e-mail" required :disabled="pending" />
         </div>
-        <button class="btn full" type="submit">Entrar</button>
-        <div class="demo-accounts">
-          <span><strong>Contas demonstrativas</strong> — qualquer senha com 4 ou mais caracteres.</span>
-          <div class="demo-list">
-            <div v-for="(info, account) in ACCOUNTS" :key="account">
-              <button type="button" @click="email = account; password = 'hacklab'">{{ account }}</button>
-              <span>· {{ info.profile }}</span>
-            </div>
-          </div>
+      </Field>
+      <Field label="Senha" :error="fieldErrors.password || ''">
+        <div class="input-icon">
+          <Icon name="lock" :size="16" />
+          <input v-model="password" class="input" :type="show ? 'text' : 'password'" autocomplete="current-password" placeholder="Digite sua senha" required :disabled="pending" />
+          <button type="button" class="eye" :aria-label="show ? 'Ocultar senha' : 'Mostrar senha'" @click="show = !show"><Icon name="eye" :size="16" /></button>
         </div>
-      </form>
-    </section>
-    <Modal v-if="forgot" title="Esqueci minha senha" subtitle="Representação visual — sem envio real de mensagens." @close="forgot = false">
-      <p>Neste protótipo a recuperação de senha não envia e-mail. Use uma conta demonstrativa, por exemplo <b>admin@senac.br</b>, com a senha <b>hacklab</b>.</p>
-      <template #footer><button class="btn" type="button" @click="forgot = false">Entendi</button></template>
-    </Modal>
-    <Modal v-if="a11y" title="Acessibilidade" subtitle="As preferências completas ficam disponíveis depois do login." @close="a11y = false">
-      <p>Alto contraste, tamanho da fonte, foco reforçado, redução de animações e espaçamento podem ser ajustados no topo de qualquer tela depois de entrar.</p>
-      <template #footer><button class="btn" type="button" @click="a11y = false">Fechar</button></template>
-    </Modal>
-  </div>
+      </Field>
+      <div class="login-row">
+        <label class="check"><input v-model="remember" type="checkbox" /> Lembrar meu e-mail</label>
+      </div>
+      <button class="btn full" type="submit" :disabled="pending || !email || !password">{{ pending ? 'Entrando…' : 'Entrar' }} <Icon name="chevron" :size="18" class="login-arrow" /></button>
+      <div class="login-links">
+        <p>Primeiro acesso? <button type="button" class="linkish" @click="go('primeiro-acesso')">Ativar minha conta</button></p>
+        <p>Esqueci minha senha? <button type="button" class="linkish" @click="go('esqueci-senha')">Redefinir senha</button></p>
+      </div>
+      <p class="stat-hint login-note">Se seu acesso estiver habilitado para o evento, use no primeiro acesso o mesmo e-mail da inscrição.</p>
+    </form>
+  </AuthFrame>
 </template>
