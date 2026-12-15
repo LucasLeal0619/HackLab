@@ -19,6 +19,7 @@
 @import './components/states.css';
 @import './global/accessibility.css';
 @import './pages/login.css';
+@import './pages/profile.css';
 @import './pages/dashboard.css';
 @import './pages/teams.css';
 @import './pages/participants.css';

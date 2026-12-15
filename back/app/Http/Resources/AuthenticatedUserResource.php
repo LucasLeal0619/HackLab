@@ -15,8 +15,14 @@ class AuthenticatedUserResource extends UserResource
      */
     public function toArray(Request $request): array
     {
+        $person = $this->resource->person;
+        $photo = $person?->relationLoaded('profilePhoto') ? $person->profilePhoto : null;
+
         return parent::toArray($request) + [
             'permissions' => $this->resource->permissionCodes(),
+            'profile_photo_url' => $photo === null
+                ? null
+                : route('api.v1.auth.me.photo', ['v' => $photo->updated_at?->timestamp], false),
         ];
     }
 }

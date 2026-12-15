@@ -68,6 +68,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
         Route::post('/auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('/auth/me', [AuthController::class, 'me'])->name('auth.me');
+        Route::patch('/auth/me/profile', [AuthController::class, 'updateProfile'])->name('auth.me.profile');
+        Route::post('/auth/me/password', [AuthController::class, 'changePassword'])->middleware('throttle:6,1')->name('auth.me.password');
+        Route::get('/auth/me/photo', [AuthController::class, 'showProfilePhoto'])->name('auth.me.photo');
+        Route::post('/auth/me/photo', [AuthController::class, 'storeProfilePhoto'])->name('auth.me.photo.store');
+        Route::delete('/auth/me/photo', [AuthController::class, 'deleteProfilePhoto'])->name('auth.me.photo.delete');
 
         Route::get('/roles', [RoleController::class, 'index'])->name('roles.index');
 

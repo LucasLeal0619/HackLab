@@ -13,6 +13,24 @@ export async function logout() {
   await api.post('/api/v1/auth/logout', {}, { skipUnauthorized: true })
 }
 
+export async function updateProfile(data) {
+  return unwrap(await api.patch('/api/v1/auth/me/profile', data))
+}
+
+export async function changePassword(data) {
+  return unwrap(await api.post('/api/v1/auth/me/password', data))
+}
+
+export async function uploadProfilePhoto(file) {
+  const form = new FormData()
+  form.append('photo', file)
+  return unwrap(await api.post('/api/v1/auth/me/photo', form))
+}
+
+export async function removeProfilePhoto() {
+  return unwrap(await api.delete('/api/v1/auth/me/photo'))
+}
+
 // Primeiro acesso e recuperação de senha (rotas públicas). Os pedidos respondem sempre com a mesma
 // mensagem genérica; tokens vêm do link do e-mail e nunca são guardados no navegador.
 export const requestActivation = (email) => api.post('/api/v1/auth/activation/request', { email }, { skipUnauthorized: true })

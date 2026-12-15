@@ -35,7 +35,7 @@ Falta algum programa ou extensão? Veja [Solução de problemas](#solução-de-p
 
 ```bat
 cd /d %USERPROFILE%\Documents
-git clone -b dev https://github.com/LucasLeal0619/HackLab---Contigencia.git HackLab
+git clone -b dev https://github.com/LucasLeal0619/HackLab.git HackLab
 ```
 
 **Resultado esperado:** a pasta `Documents\HackLab`, com as pastas `back` e `front`. Todo o trabalho parte da `dev`; a `main` é a produção.
@@ -221,7 +221,7 @@ Para trazer o que foi integrado na `dev` e voltar a trabalhar.
 ```bat
 cd /d %USERPROFILE%\Documents\HackLab
 git switch dev
-git pull
+git pull --ff-only
 cd back
 composer install
 php artisan migrate
@@ -271,13 +271,13 @@ Para rodar só um arquivo de teste do backend: `php vendor\bin\phpunit -c phpuni
 1. Atualize a `dev`:
    ```bat
    git switch dev
-   git pull
+   git pull --ff-only
    ```
 2. Crie a sua branch: `feature/...` para funcionalidade, `fix/...` para correção.
    ```bat
    git switch -c feature/nome-curto
    ```
-3. Desenvolva e rode os testes (seção anterior).
+3. Desenvolva, atualize a sua branch com a `dev` ([como fazer](../../README.md#atualizar-sua-branch-com-a-dev)) e rode os testes (seção anterior).
 4. Faça o commit:
    ```bat
    git add .
@@ -289,15 +289,9 @@ Para rodar só um arquivo de teste do backend: `php vendor\bin\phpunit -c phpuni
    ```bat
    git push -u origin feature/nome-curto
    ```
-6. Informe o nome da branch ao responsável pelo projeto.
+6. Abra um Pull Request para a `dev` e faça o merge quando os três checks passarem. Não precisa de aprovação. O passo a passo, inclusive para publicar, está no [README](../../README.md#levar-para-a-dev).
 
-**Você não precisa abrir Pull Request.** O Claude Code faz o resto, com as aprovações necessárias do responsável:
-- a revisão;
-- os ajustes técnicos;
-- a compatibilidade com MySQL e PostgreSQL;
-- a integração na `dev`.
-
-A `main` (produção) só recebe alterações com autorização explícita do responsável. O procedimento completo está no [`CLAUDE.md`](../../CLAUDE.md) (§5.6.1).
+Se o CI falhar por diferença entre MySQL e PostgreSQL, ou se o conflito for difícil, peça ajuda ao Claude Code.
 
 ## Solução de problemas
 

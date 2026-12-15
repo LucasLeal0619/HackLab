@@ -21,6 +21,7 @@ class PersonResource extends JsonResource
             'full_name' => $this->full_name,
             'email' => $this->email,
             'phone' => $this->phone,
+            'gender' => $this->gender?->value,
             'document' => $this->document,
             'status' => $this->status?->value,
             'has_account' => $this->when($this->resource->relationLoaded('user'), fn () => $this->user !== null),
