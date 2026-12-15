@@ -156,12 +156,12 @@ Com `opcache.revalidate_freq=30`, uma alteração em PHP pode levar até 30 s pa
 ### 2.3 Branches, integração e CI
 
 ```text
-feature/* ou fix/*  ──git push──▶  GitHub  ──(Claude Code integra)──▶  dev  ──(publicação autorizada)──▶  main
+sua branch  ──PR + CI verde──▶  dev  ──PR + CI verde──▶  main  ──▶  Netlify e Render
 ```
 
 - **`main`:** produção. O Render (Root Directory `back`) e o Netlify (Base directory `front`) publicam só a `main`. Mudanças fora desses diretórios, como `.github/`, não disparam build nem deploy.
 - **`dev`:** integração da equipe. Não publica nada.
-- **`feature/*` e `fix/*`:** criadas pelos integrantes a partir da `dev` e enviadas com `git push`. Os integrantes não abrem PR: a revisão e a integração técnica (conflitos, compatibilidade MySQL/PostgreSQL, testes) são do Claude Code, que abre um PR de integração para a `dev` (os três checks do CI rodam nele) e só mescla com os checks verdes e as aprovações aplicáveis (`CLAUDE.md` §5.6.1). A `main` exige autorização explícita do responsável.
+- **`feature/*`, `fix/*` e branches pessoais:** criadas a partir da `dev`. O próprio autor abre o PR para a `dev` e faz o merge com o CI verde, sem aprovação de terceiros. A `main` recebe PR da `dev` nas mesmas condições (`CLAUDE.md` §5.6.1).
 - **Ambiente local de referência (computadores do Senac):** Windows, PHP 8.2+, Composer 2, Node 22 e o MySQL Server 8.0.19+ já instalado, com o MySQL Workbench conectado pela conta de cada integrante; comandos no Prompt de Comando (CMD), sem Docker (guia no `README.md`). Os bancos são criados pelo Workbench; o teste de triggers do guia diz se a conta precisa de algo da TI (bancos/`GRANT`, ou `log_bin_trust_function_creators` só quando o teste falha com o erro 1419). Nenhuma configuração global do MySQL é alterada sem necessidade.
 - **Alternativas (computador pessoal ou sem MySQL):** scripts `back/scripts/windows/criar-bancos-mysql.ps1` + `.sql` (bancos, usuário, `log_bin_trust_function_creators`; pede a senha sem mostrá-la e a redefine se o usuário já existe) e `back/scripts/windows/verificar-ambiente.ps1` (pré-requisitos e portas).
 - **Permissões (alternativas):** instalar o MySQL como serviço exige administrador do Windows; o script dos bancos exige o administrador do MySQL (root), não do Windows, e o `log_bin_trust_function_creators` é global (combinar com a TI num servidor compartilhado). Sem administrador do Windows: MySQL em ZIP na pasta do usuário (validado sem elevação). Migrations, testes e servidores rodam com usuário comum.
@@ -169,7 +169,7 @@ feature/* ou fix/*  ──git push──▶  GitHub  ──(Claude Code integra)
   - **Backend (Laravel + PostgreSQL 17):** migrations do zero, `hacklab:db-check`, Pint e testes;
   - **Frontend (Vue + Vite):** testes e build.
   - Não usa segredos nem serviços de produção, e não faz deploy.
-- **Proteção recomendada (`main` e `dev`):** PR obrigatório, os três checks do CI obrigatórios, sem push direto, sem force push e sem exclusão da branch. Na `main`, também uma aprovação de outro integrante. O CI roda só em PR, então o modo "After CI Checks Pass" do Render não publicaria um merge na `main`.
+- **Proteção da `main` e da `dev` (rulesets do GitHub, ativos desde 15/12/2026):** PR obrigatório, zero aprovações, os três checks do CI obrigatórios, sem force push e sem exclusão da branch. Vale também para administradores. Auto-merge habilitado.
 - **Previews:** os Deploy Previews e Branch deploys do Netlify estão desligados desde 22/10/2026, porque o `netlify.toml` aponta para a API de produção.
 
 ## 3. Produção
@@ -586,21 +586,43 @@ O código não usa nada proprietário do Render nem do Supabase. Para trocar de 
 
 ## 7.1 Publicação e recuperação
 
-**Situação em 15/12/2026:** depois do incidente do merge `eb35019`, o Auto-Deploy do Render está em `Off` e o Auto Publishing do Netlify está bloqueado. Um merge na `main` não vai ao ar sozinho: a publicação é manual, pelo responsável.
+**Situação em 15/12/2026:** depois do incidente do merge `eb35019`, o Auto-Deploy do Render está em `Off` e o Auto Publishing do Netlify está bloqueado. Um merge na `main` ainda não vai ao ar sozinho.
 
-**Antes de publicar:**
-1. confirmar os três checks do CI no PR;
-2. anotar o deploy atual do Render e do Netlify;
-3. fazer backup do schema `hacklab` (§7);
-4. conferir as migrations pendentes, comparando `back/database/migrations` com `select migration from hacklab.migrations order by id desc`. O login depende delas, mas o `/api/v1/health` responde `ok` mesmo se faltar alguma.
+**Configuração para religar a publicação automática:**
 
-**Depois de publicar:** conferir `/api/v1/health`, login real, recarregar a página, perfil e os módulos principais.
+| Serviço | Valor |
+|---|---|
+| Render | Branch `main`, Root Directory `back`, Auto-Deploy `On Commit`. Não usar "After CI Checks Pass": o CI roda só em PR, e o merge na `main` não seria publicado |
+| Netlify | Production branch `main`, Base directory `front`, Branch deploys e Deploy Previews desligados, **Unlock to start auto publishing** |
+
+A `dev` e as branches pessoais não publicam nada, porque os dois serviços acompanham só a `main`.
+
+**Publicar sem migration:** fazer o merge do PR de `dev` para `main` com o CI verde. Depois do deploy, conferir `/api/v1/health`, login real, recarregar a página e as telas alteradas. O Netlify costuma terminar antes do Render: por alguns minutos, o front novo pode falar com a API antiga.
+
+### Publicar com migration
+
+Com `HACKLAB_MIGRATE_ON_START=false`, o deploy **não** atualiza o banco. O código novo sobe sem as tabelas de que precisa, e o `/api/v1/health` continua respondendo `ok`. Por isso, quem publica precisa de acesso ao Render e ao Supabase. Sem esse acesso, não faça o merge na `main`.
+
+1. Conferir que a migration só **acrescenta** (tabela, coluna que aceita nulo ou com valor padrão, índice). Apagar ou renomear fica para uma publicação posterior, quando nenhum código usar mais a estrutura antiga.
+2. Fazer backup do schema `hacklab` (§7).
+3. No Render, mudar `HACKLAB_MIGRATE_ON_START` para `true`, salvando sem publicar.
+4. Fazer o merge na `main`. O container novo roda as migrations antes de atender. Se uma falhar, ele não sobe e a versão anterior continua no ar.
+5. Conferir no Supabase (só leitura) que a migration aparece:
+   ```sql
+   select migration from hacklab.migrations order by id desc limit 5;
+   ```
+6. Testar o login e a tela nova.
+7. Voltar `HACKLAB_MIGRATE_ON_START` para `false`.
+
+Não criar tabelas nem colunas pelo painel do Supabase.
+
+### Recuperar
 
 | Falha | O que fazer |
 |---|---|
-| Frontend | Netlify: abrir o último deploy bom, **Publish deploy** e manter a publicação bloqueada. Os deploys antigos são apagados após 30 dias no plano gratuito |
+| Frontend | Netlify: abrir o último deploy bom, **Publish deploy** e depois **Lock to stop auto publishing**, senão o próximo merge sobrescreve. Os deploys antigos são apagados após 30 dias no plano gratuito |
 | Build do Render | A versão anterior continua no ar. Corrigir por PR |
-| API com erro após o deploy | Render: **Rollback** para o deploy anterior. Pelo painel, isso também desliga o Auto-Deploy |
+| API com erro após o deploy | Render: **Rollback** para o deploy anterior. Pelo painel, isso também desliga o Auto-Deploy; religar depois da correção |
 | Banco | Não reverter migration em produção. Corrigir com uma migration nova |
 
 Não usar `git revert` no merge do PR #23 (`81c9ab3`): ele traria o protótipo de volta.
@@ -616,3 +638,4 @@ Não usar `git revert` no merge do PR #23 (`81c9ab3`): ele traria o protótipo d
 | 22/10/2026 | HACKLAB-DEV-001 / HACKLAB-GIT-001: branches `main` (produção) e `dev` (equipe); desenvolvimento local com MySQL 8 sem Docker; PostgreSQL continua na produção e como suíte oficial no CI (GitHub Actions) | **vigente** (em implementação) |
 | 20/10/2026 | HACKLAB-IP-001: proxy assinado do Netlify (`netlify.toml`), IP do cliente resolvido pelo `ResolveClientIp` (x-nf assinado → `CF-Connecting-IP` → nenhum), `TRUSTED_PROXIES` exato, `X-Forwarded-Host` nunca confiável. Validado em produção em 21/10/2026 | **vigente** |
 | 20/10/2026 | Alvo `prod` com FrankenPHP (modo clássico), caches no start, release por Pre-Deploy ou `HACKLAB_MIGRATE_ON_START`, Cron Job opcional para o sync, sem worker de fila | **vigente** |
+| 15/12/2026 | Fluxo sem aprovação manual: PR com CI verde para `dev` e `main`, merge pelo próprio autor, publicação automática da `main` (a religar) | **vigente** |

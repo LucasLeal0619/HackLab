@@ -108,8 +108,8 @@ npm run build
 
 | Branch | Para que serve |
 |---|---|
-| `main` | Produção. Só recebe Pull Request aprovado pelo responsável. |
-| `dev` | Integração da equipe. Toda branch nova sai daqui. |
+| `main` | Produção. Só recebe Pull Request vindo da `dev`, com o CI verde. |
+| `dev` | Integração da equipe. Recebe as branches por Pull Request, com o CI verde. Toda branch nova sai daqui. |
 | `feature/nome-curto`, `fix/nome-curto` | Uma por tarefa. É onde você trabalha. |
 | `Lucas`, `Pedro`, `stephanny` | Branches pessoais. Só o dono atualiza. |
 
@@ -203,7 +203,33 @@ git commit -m "feat: descrição curta"
 git push -u origin feature/nome-curto
 ```
 
-No `git status`, confira que nenhum `.env` aparece. Depois, informe o nome da branch ao responsável. **Você não abre Pull Request:** a revisão e a integração na `dev` são feitas pelo Claude Code, com aprovação do responsável.
+No `git status`, confira que nenhum `.env` aparece.
+
+### Levar para a dev
+
+1. No GitHub, abra um Pull Request da sua branch para a `dev`.
+2. Espere os três checks do CI. Se algum falhar, corrija na sua branch e envie de novo.
+3. Com tudo verde, clique em **Create a merge commit**. Você mesmo pode fazer o merge: não precisa da aprovação de ninguém.
+
+Não quer esperar? Clique em **Enable auto-merge**, e o GitHub faz o merge quando o CI passar.
+
+## Como publicar
+
+Qualquer integrante com acesso de escrita pode publicar:
+
+1. Veja se há mudança no banco:
+   ```bash
+   git fetch origin
+   git diff --name-only origin/main origin/dev -- back/database/migrations
+   ```
+   **Se aparecer algum arquivo, pare** e siga [Publicar com migration](hacklab_docs/docs/infraestrutura.md#publicar-com-migration) antes do merge. Sem isso, o sistema pode ficar fora do ar.
+2. Abra um Pull Request da `dev` para a `main`.
+3. Com os três checks verdes, faça o merge com **Create a merge commit**, nunca squash.
+4. Espere o deploy e teste em https://hacklab-senac.netlify.app: entre com a sua conta e abra as telas que mudaram.
+
+Deu problema? Veja [Publicação e recuperação](hacklab_docs/docs/infraestrutura.md#71-publicação-e-recuperação).
+
+> Em 15/12/2026, a publicação automática do Netlify e do Render está desligada. Até ser religada, o merge na `main` não muda o site.
 
 ## Documentação
 
