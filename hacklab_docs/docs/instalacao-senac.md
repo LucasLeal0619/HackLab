@@ -289,15 +289,9 @@ Para rodar só um arquivo de teste do backend: `php vendor\bin\phpunit -c phpuni
    ```bat
    git push -u origin feature/nome-curto
    ```
-6. Informe o nome da branch ao responsável pelo projeto.
+6. Abra um Pull Request para a `dev` e faça o merge quando os três checks passarem. Não precisa de aprovação. O passo a passo, inclusive para publicar, está no [README](../../README.md#levar-para-a-dev).
 
-**Você não precisa abrir Pull Request.** O Claude Code faz o resto, com as aprovações necessárias do responsável:
-- a revisão;
-- os ajustes técnicos;
-- a compatibilidade com MySQL e PostgreSQL;
-- a integração na `dev`.
-
-A `main` (produção) só recebe alterações com autorização explícita do responsável. O procedimento completo está no [`CLAUDE.md`](../../CLAUDE.md) (§5.6.1).
+Se o CI falhar por diferença entre MySQL e PostgreSQL, ou se o conflito for difícil, peça ajuda ao Claude Code.
 
 ## Solução de problemas
 
