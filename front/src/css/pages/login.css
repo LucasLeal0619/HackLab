@@ -384,8 +384,8 @@
   }
 }
 @media (max-width: 767px) {
-  .login-main { order: 1; }
-  .login-side { order: 2; }
+  .login-side { order: 1; }
+  .login-main { order: 2; }
   .login-main {
     padding: 16px 16px 24px;
   }

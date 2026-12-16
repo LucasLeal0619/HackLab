@@ -1,11 +1,9 @@
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { buildUrl } from '@/js/api/client'
+import { computed, onMounted, reactive } from 'vue'
 import { useAction, useRequest } from '@/js/composables/async'
 import { useUnsavedNavigation } from '@/js/composables/navigation'
 import * as authApi from '@/js/services/auth'
 import { auth, updateAuthenticatedUser } from '@/js/stores/auth'
 import { go } from '@/js/router'
-import { flash } from '@/js/stores/ui'
 
 export const GENDER_OPTIONS = [
   ['FEMININO', 'Feminino'],
@@ -35,32 +33,12 @@ export function useProfile() {
   const user = computed(() => auth.user)
   const form = reactive(profileValues(user.value))
   const editing = reactive({ full_name: false, email: false, phone: false, gender: false })
-  const selectedPhoto = ref(null)
-  const photoPreview = ref('')
-  const photoFailed = ref(false)
-  const fileInput = ref(null)
 
   function applyUser(next) {
     updateAuthenticatedUser(next)
     Object.assign(form, profileValues(next))
     Object.keys(editing).forEach((key) => { editing[key] = false })
-    selectedPhoto.value = null
-    clearPhotoPreview()
-    if (fileInput.value) fileInput.value.value = ''
   }
-
-  function clearPhotoPreview() {
-    if (photoPreview.value) URL.revokeObjectURL(photoPreview.value)
-    photoPreview.value = ''
-  }
-
-  const photoUrl = computed(() => {
-    const url = user.value?.profile_photo_url
-    return url ? buildUrl(url) : ''
-  })
-  const currentPhoto = computed(() => selectedPhoto.value ? photoPreview.value : photoUrl.value)
-  const currentPhotoFailed = computed(() => selectedPhoto.value ? false : photoFailed.value)
-  watch(photoUrl, () => { photoFailed.value = false })
 
   const request = useRequest(async () => {
     const result = await authApi.me()
@@ -70,11 +48,10 @@ export function useProfile() {
   }, { immediate: false, initial: user.value })
 
   onMounted(() => request.load())
-  onBeforeUnmount(clearPhotoPreview)
 
   const hasChanges = computed(() => {
     const saved = profileValues(user.value)
-    return Object.keys(saved).some((key) => form[key] !== saved[key]) || Boolean(selectedPhoto.value)
+    return Object.keys(saved).some((key) => form[key] !== saved[key])
   })
   useUnsavedNavigation(() => hasChanges.value)
 
@@ -86,26 +63,10 @@ export function useProfile() {
     form.phone = maskPhone(value)
   }
 
-  function choosePhoto(event) {
-    const file = event.target.files?.[0]
-    if (!file) return
-    if (file.size > 2 * 1024 * 1024) {
-      event.target.value = ''
-      flash('A imagem deve ter no máximo 2 MB.', 'err')
-      return
-    }
-    clearPhotoPreview()
-    selectedPhoto.value = file
-    photoPreview.value = URL.createObjectURL(file)
-  }
-
   function cancelChanges() {
     if (hasChanges.value && !window.confirm('Descartar as alterações não salvas?')) return
     Object.assign(form, profileValues(user.value))
     Object.keys(editing).forEach((key) => { editing[key] = false })
-    selectedPhoto.value = null
-    clearPhotoPreview()
-    if (fileInput.value) fileInput.value.value = ''
     request.load()
   }
 
@@ -121,37 +82,6 @@ export function useProfile() {
     return updated
   }, { success: 'Informações pessoais atualizadas.' })
 
-  const savePhoto = useAction(async () => {
-    if (!selectedPhoto.value) return undefined
-    const updated = await authApi.uploadProfilePhoto(selectedPhoto.value)
-    updateAuthenticatedUser(updated)
-    request.data.value = updated
-    selectedPhoto.value = null
-    clearPhotoPreview()
-    if (fileInput.value) fileInput.value.value = ''
-    photoFailed.value = false
-    return updated
-  }, { success: 'Foto do perfil atualizada.' })
-
-  const removePhoto = useAction(async () => {
-    const updated = await authApi.removeProfilePhoto()
-    updateAuthenticatedUser(updated)
-    request.data.value = updated
-    selectedPhoto.value = null
-    clearPhotoPreview()
-    if (fileInput.value) fileInput.value.value = ''
-    photoFailed.value = false
-    return updated
-  }, { success: 'Foto do perfil removida.' })
-
-  function askRemovePhoto() {
-    if (window.confirm('Deseja remover sua foto do perfil?')) removePhoto.run()
-  }
-
-  function markPhotoFailed() {
-    photoFailed.value = true
-  }
-
   function genderLabel(value) {
     return GENDER_OPTIONS.find(([code]) => code === value)?.[1] || 'Não informado'
   }
@@ -163,10 +93,8 @@ export function useProfile() {
   }
 
   return {
-    user, form, editing, request, save, savePhoto, removePhoto, fileInput, selectedPhoto,
-    currentPhoto, currentPhotoFailed, hasChanges, GENDER_OPTIONS, photoFailed,
-    startEditing, onPhoneInput, choosePhoto, cancelChanges, askRemovePhoto, markPhotoFailed,
-    genderLabel, formatDate, go,
+    user, form, editing, request, save, hasChanges, GENDER_OPTIONS,
+    startEditing, onPhoneInput, cancelChanges, genderLabel, formatDate, go,
   }
 }
 

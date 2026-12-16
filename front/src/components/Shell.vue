@@ -102,7 +102,7 @@ const { ui, open, isNarrow, panel, nav, isOpen, toggleGroup, toggleNavigation, c
             </div>
           </div>
           <div class="tool">
-            <button class="a11y-btn" type="button" aria-label="Acessibilidade" @click="togglePanel('a11y')"><Icon name="access" :size="16" /> <span class="a11y-label">Acessibilidade</span></button>
+            <button class="a11y-btn" type="button" aria-label="Acessibilidade" title="Acessibilidade" @click="togglePanel('a11y')"><Icon name="access" :size="18" /> <span class="a11y-label">Acessibilidade</span></button>
             <div v-if="panel === 'a11y'" class="popover" role="dialog" aria-label="Acessibilidade">
               <div class="row-between"><h3>Acessibilidade</h3><button class="icon-btn" type="button" aria-label="Fechar" title="Fechar" @click="panel = ''"><Icon name="x" :size="16" /></button></div>
               <Field label="Tamanho da fonte" hint="Aumentar ou diminuir o texto">

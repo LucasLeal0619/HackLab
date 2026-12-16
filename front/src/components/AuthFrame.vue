@@ -49,7 +49,7 @@ const a11y = ref(false)
 
     <section class="login-main">
       <div class="login-tools">
-        <button class="a11y-btn" type="button" @click="a11y = true"><Icon name="access" :size="16" /> Acessibilidade</button>
+        <button class="a11y-btn" type="button" @click="a11y = true"><Icon name="access" :size="20" /> Acessibilidade</button>
       </div>
       <slot />
     </section>
